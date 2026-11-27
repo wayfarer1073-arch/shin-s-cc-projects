@@ -81,7 +81,6 @@
   /* 스크롤하면 부드럽게 나타남 */
   .rv-on .rv { opacity: 0; transform: translateY(18px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
   .rv-on .rv.in { opacity: 1; transform: none; }
-  .reduce .rv-on .rv { opacity: 1; transform: none; transition: none; }
   @media (max-width: 860px) {
     .tl { grid-template-columns: 1fr; gap: 34px 0; margin-top: 36px; }
     .tl > li { padding: 0 0 0 30px; }
@@ -238,17 +237,6 @@
     .popup.show { clip-path: inset(0 0 0 0); }
   }
   @media (max-width: 520px) { .site-header .tag { display: none; } }
-  /* 모션 줄이기 설정(운영체제의 "애니메이션 효과 끔")을 쓰는 방문자에게는 확대·번쩍임·깜빡임을 빼고 부드러운 페이드만 보여줌.
-     주소 뒤에 ?motion=1 을 붙이면 그 설정과 상관없이 전체 연출을 볼 수 있음(확인용) */
-  .reduce .marker::after { animation: none; opacity: 0; }
-  .reduce .stage, .reduce .photo img, .reduce .layer, .reduce .screen-vig { transition-duration: .4s; }
-  .reduce .popup, .reduce .popup.show, .reduce .popup[data-side="l"] { clip-path: none !important; transition: opacity .3s ease; }
-  .reduce .popup > :not(.close), .reduce .popup.show > :not(.close) { transform: none; transition: none; opacity: 1; }
-  /* 화면 전환도 큰 움직임 대신 페이드로 */
-  .reduce .scene, .reduce .page { transition: opacity .3s ease; }
-  .reduce .page { transform: none; opacity: 0; pointer-events: none; }
-  .reduce body.view-about .scene { transform: none; opacity: 0; pointer-events: none; }
-  .reduce body.view-about .page { opacity: 1; pointer-events: auto; }
 </style>
 </head>
 <body>
@@ -403,8 +391,6 @@
   const $ = id => document.getElementById(id);
   const stage = $('stage'), bg = $('bg'), tint = $('tint'), vig = $('vig'),
         popup = $('popup'), flash = $('flash');
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]motion=1/.test(location.search);
-  document.documentElement.classList.toggle('reduce', reduceMotion);
   let current = null, shift = 0, openTimer = 0;
 
   /* 편집 모드: 주소 뒤에 ?edit=1 을 붙이면 마커를 끌어 옮길 수 있음 */
@@ -501,13 +487,13 @@
     /* 줌 중심을 선택한 마커로: 처음 열 때는 중심만 즉시 옮겨 마커가 미끄러지지 않게 함 */
     if (first) { stage.style.transition = 'none'; stage.style.transformOrigin = p.x + '% ' + p.y + '%'; void stage.offsetWidth; stage.style.transition = ''; }
     else stage.style.transformOrigin = p.x + '% ' + p.y + '%';
-    stage.style.setProperty('--zoom', reduceMotion ? 1 : ZOOM);
+    stage.style.setProperty('--zoom', ZOOM);
     stage.style.setProperty('--shift', '0px'); shift = 0;
     if (maxShift()) setShift((0.5 - p.x / 100) * stage.offsetWidth);
 
     bg.style.filter = FILTER_MENU;
     tint.style.opacity = MENU.tint; vig.style.opacity = MENU.vig;
-    if (!reduceMotion && !quiet) {
+    if (!quiet) {
       bg.animate([{ offset: .26, filter: first ? FILTER_HIT : FILTER_HIT2 }, { offset: 1, filter: FILTER_MENU }],
                  { duration: 1000, easing: 'cubic-bezier(.2,.7,.2,1)' });
       flash.animate([{ opacity: 0 }, { opacity: first ? .2 : .1, offset: .12 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' });
