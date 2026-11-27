@@ -17,8 +17,9 @@ const bar = $('filmBar');
 const params = new URLSearchParams(location.search);
 const storage = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
 const seen = storage && storage.getItem('filmSeen') === '1';
-const skipAtStart = !params.has('film') &&
-  (params.has('edit') || location.hash === '#home' || location.hash === '#about' || seen);
+// ?film=0: 영상 없이 바로 지도 메인으로 (공유 링크·검사용), ?film=1: 항상 영상부터
+const skipAtStart = params.get('film') === '0' || (!params.has('film') &&
+  (params.has('edit') || (location.hash && location.hash !== '#top') || seen));
 
 let manifest = null, setKey = 'd', frames = [], ready = [], active = false, raf = 0, capId = '';
 let loadingStarted = false;
@@ -141,9 +142,9 @@ film.addEventListener('scroll', schedule, { passive: true });
 addEventListener('resize', () => { if (manifest) { sizeCanvas(); schedule(); } });
 $('filmSkip').addEventListener('click', () => finish());
 
-// 메인화면에서 위로 스크롤(휠·손가락)하면 영상으로 돌아감
-const canReenter = () => !active && body.classList.contains('film-done') &&
-  !body.classList.contains('menu') && !body.classList.contains('view-about') && !params.has('edit');
+// 페이지 맨 위(지도 히어로)에서 위로 스크롤(휠·손가락)하면 영상으로 돌아감
+const canReenter = () => !active && body.classList.contains('film-done') && window.scrollY < 4 &&
+  !body.classList.contains('menu') && !params.has('edit');
 scene.addEventListener('wheel', e => { if (e.deltaY < -8 && canReenter()) enter(REENTER_AT); }, { passive: true });
 let ty = 0, tx = 0;
 scene.addEventListener('touchstart', e => { ty = e.touches[0].clientY; tx = e.touches[0].clientX; }, { passive: true });

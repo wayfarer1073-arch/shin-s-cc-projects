@@ -13,3 +13,7 @@ data/runs.json
 
 # 브랜드 필름 원본(생성 영상·키프레임, 수백 MB) — 웹용 프레임(homepage/film/frames)만 커밋
 homepage/film/src/
+
+# 디자인 검사 도구의 작업 파일
+homepage/.taste-skill/
+homepage/shots/

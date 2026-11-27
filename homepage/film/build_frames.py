@@ -45,6 +45,27 @@ def motion(a, b):
     return float(np.abs(A - B).mean())
 
 
+HERO = os.path.join(HERE, '..', 'assets', 'images', 'jamsil-hero-3840.webp')   # 영상이 도착하는 메인 사진
+
+
+def tone_match(frames, start_idx, hero_path):
+    """마지막 구간(start_idx부터 끝까지)의 색을 메인 사진 쪽으로 서서히 맞춘다.
+    마지막 프레임과 사진의 채널별 평균·표준편차로 선형 보정 값을 구하고, 구간 안에서 0→1로 섞는다."""
+    hero = np.asarray(Image.open(hero_path).convert('RGB').resize(frames[-1].size, Image.LANCZOS), dtype=np.float32)
+    last = np.asarray(frames[-1], dtype=np.float32)
+    mu_s, sd_s = last.reshape(-1, 3).mean(0), last.reshape(-1, 3).std(0) + 1e-6
+    mu_t, sd_t = hero.reshape(-1, 3).mean(0), hero.reshape(-1, 3).std(0)
+    gain, off = sd_t / sd_s, mu_t - mu_s * (sd_t / sd_s)
+    n = len(frames) - start_idx
+    for j in range(n):
+        t = (j + 1) / n
+        w = t * t * (3 - 2 * t)                       # 부드럽게 시작해 부드럽게 끝나는 곡선
+        a = np.asarray(frames[start_idx + j], dtype=np.float32)
+        b = a * gain + off
+        frames[start_idx + j] = Image.fromarray(np.clip(a + (b - a) * w, 0, 255).astype(np.uint8))
+    return gain, off
+
+
 def build(ffmpeg, quality):
     src = os.path.join(HERE, 'src')
     frames_dir = os.path.join(HERE, 'frames')
@@ -60,6 +81,7 @@ def build(ffmpeg, quality):
             if frames:
                 files = files[1:]           # 앞 구간 마지막 프레임과 같은 장면이므로 하나 버림
             start = len(frames) + 1
+            last_seg_start = len(frames)            # 마지막 구간의 첫 프레임(0부터)
             for f in files:
                 frames.append(Image.open(f).convert('RGB'))
             end = len(frames)
@@ -70,6 +92,10 @@ def build(ffmpeg, quality):
                 cut = start if not chapters else start + (end - start + 1) // 2
                 if chapters: chapters[-1]['end'] = cut - 1
                 chapters.append({'id': chap, 'start': cut, 'end': end})
+
+        if os.path.exists(HERO):                      # 마지막 구간의 톤을 메인 사진에 맞춤
+            gain, off = tone_match(frames, last_seg_start, HERO)
+            print('tone match gain', np.round(gain, 3), 'offset', np.round(off, 1))
 
         moves = [motion(frames[k], frames[k + 1]) for k in range(len(frames) - 1)]
         base = BASE_WEIGHT * float(np.median(moves))
