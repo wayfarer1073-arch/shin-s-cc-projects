@@ -10,3 +10,6 @@ data/users.json
 data/.session_secret
 data/board.json
 data/runs.json
+
+# 브랜드 필름 원본(생성 영상·키프레임, 수백 MB) — 웹용 프레임(homepage/film/frames)만 커밋
+homepage/film/src/

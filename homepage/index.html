@@ -237,9 +237,63 @@
     .popup.show { clip-path: inset(0 0 0 0); }
   }
   @media (max-width: 520px) { .site-header .tag { display: none; } }
+
+  /* ── 스크롤 브랜드 필름: 메인화면 위를 덮고, 끝에 닿으면 사라지며 메인화면으로 이어짐 ── */
+  .film { position: fixed; left: 0; right: 0; top: var(--header-h); bottom: 0; z-index: 2; overflow-x: hidden; overflow-y: auto;
+    overscroll-behavior: contain; scrollbar-width: none; outline: none; background: #0a0c13;
+    opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .5s var(--ease), visibility 0s linear .5s; }
+  .film::-webkit-scrollbar { display: none; }
+  body.film-on .film { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .5s var(--ease); }
+  .film-track { position: relative; height: 1100vh; }
+  .film-sticky { position: sticky; top: 0; height: calc(100dvh - var(--header-h)); overflow: hidden;
+    background: #0a0c13 url(film/frames/d/0001.webp) center top / cover no-repeat; }
+  .film-canvas { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: block; }
+  .film-shade { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(5,6,12,0) 55%, rgba(5,6,12,.55) 100%); }
+  .film-cap { position: absolute; left: clamp(20px, 6vw, 88px); bottom: clamp(56px, 12vh, 120px); max-width: min(560px, 80vw);
+    color: #fff; opacity: 0; transform: translateY(10px); transition: opacity .9s var(--ease), transform .9s var(--ease);
+    pointer-events: none; text-shadow: 0 1px 18px rgba(0,0,0,.35); word-break: keep-all; }
+  .film-cap.on { opacity: 1; transform: none; }
+  .film-cap .no { display: block; margin-bottom: 14px; font-size: 11px; font-weight: 600; letter-spacing: .32em; opacity: .7; }
+  .film-cap p { margin: 0; font-size: clamp(19px, 2.1vw, 28px); line-height: 1.5; font-weight: 300; letter-spacing: -.01em; }
+  .film-cap small { display: block; margin-top: 14px; font-size: 12px; line-height: 1.7; letter-spacing: .06em; opacity: .7; }
+  .film-cue { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: .34em; color: rgba(255,255,255,.8); transition: opacity .6s; pointer-events: none; }
+  .film-cue::after { content: ""; width: 1px; height: 34px; background: linear-gradient(rgba(255,255,255,.8), rgba(255,255,255,0));
+    animation: cue 2.2s var(--ease) infinite; transform-origin: top; }
+  @keyframes cue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+  body.film-started .film-cue { opacity: 0; }
+  .film-skip { position: absolute; right: clamp(16px, 3vw, 36px); bottom: 22px; padding: 8px 0; border: 0; background: none; cursor: pointer;
+    font-size: 11.5px; font-weight: 600; letter-spacing: .18em; color: rgba(255,255,255,.72); border-bottom: 1px solid rgba(255,255,255,.35);
+    transition: color .3s, border-color .3s; }
+  .film-skip:hover, .film-skip:focus-visible { color: #fff; border-color: #fff; outline: none; }
+  .film-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,.85);
+    transform: scaleX(0); transform-origin: left; }
+  @media (max-width: 720px) {
+    .film-cap { bottom: 92px; }
+    .film-cue { display: none; }
+  }
+  /* 영상이 도는 동안 메인화면 요소는 숨겨 두었다가, 끝나면 마커가 하나씩 떠오름 */
+  body.film-on .marker { opacity: 0; transform: scale(.55); pointer-events: none; }
+  body.film-on .hint { opacity: 0; }
+  body.film-reveal .marker { transition-delay: calc(var(--i, 0) * 140ms + 350ms); }
+  body.film-reveal .hint { transition-delay: 1.4s; }
+  /* 메인 배경: 차량 불빛·대기만 움직이는 '살아 있는 도시' 반복 영상 (카메라 고정이라 마커 위치 그대로) */
+  .photo .loop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+    opacity: 0; transition: opacity 1.8s var(--ease), filter 1s var(--ease); pointer-events: none; }
+  .photo .loop.on { opacity: 1; }
 </style>
 </head>
 <body>
+  <script>
+    /* 영상부터 보여줄지 먼저 정해, 메인화면이 잠깐 비치는 깜빡임을 막음 (자세한 동작은 film/player.js) */
+    (function () {
+      var q = new URLSearchParams(location.search), seen = null;
+      try { seen = sessionStorage.getItem('filmSeen'); } catch (e) {}
+      var skip = !q.has('film') && (q.has('edit') || location.hash === '#home' || location.hash === '#about' || seen === '1');
+      if (!skip) document.body.classList.add('film-on');
+    })();
+  </script>
   <header class="site-header">
     <a class="logo" href="./" aria-label="MHGLOBIZ 홈"><img src="assets/images/logo-mhglobiz.png" alt="MHGLOBIZ"></a>
     <span class="tag">대한민국 유통의 중심에서 비상하다.</span>
@@ -254,6 +308,8 @@
       <img id="bg" src="assets/images/jamsil-hero-2560.webp"
            srcset="assets/images/jamsil-hero-2560.webp 2560w, assets/images/jamsil-hero-3840.webp 3840w"
            sizes="100vw" width="3840" height="2160" alt="해질녘 잠실 상공, 롯데월드타워가 중앙에 보이는 전경" draggable="false">
+      <video class="loop" id="loop" data-src="assets/video/jamsil-loop.mp4" poster="assets/video/jamsil-loop-poster.webp"
+             muted loop playsinline preload="none" aria-hidden="true"></video>
       <div class="layer tint" id="tint"></div>
       <div class="layer vig" id="vig"></div>
     </div>
@@ -263,6 +319,27 @@
   <div class="flash" id="flash"></div>
   <div class="hint"><span class="d">+ 를 눌러 파트너사를 확인하세요</span><span class="m">좌우로 밀어서 둘러보고, + 를 눌러 보세요</span></div>
   </div>
+
+  <!-- 스크롤 브랜드 필름: 스크롤하면 진행되고, 끝에 닿으면 위의 메인화면으로 이어짐 -->
+  <section class="film" id="film" tabindex="-1" aria-label="엠에이치 글로비즈 브랜드 필름">
+    <div class="film-track">
+      <div class="film-sticky">
+        <canvas class="film-canvas" id="filmCanvas" role="img"
+                aria-label="초콜릿 한 조각이 발견되고, 포장되고, 물류센터를 거쳐 한 가족의 식탁에 닿은 뒤 잠실의 도시 전경으로 이어지는 영상"></canvas>
+        <div class="film-shade"></div>
+        <div class="film-cap" data-ch="discover"><span class="no">01 — DISCOVER</span><p>세계 곳곳에서, 아직 알려지지 않은 맛을 찾습니다.</p></div>
+        <div class="film-cap" data-ch="value"><span class="no">02 — DESIGN</span><p>찾아낸 맛에, 새로운 가치를 입힙니다.</p></div>
+        <div class="film-cap" data-ch="curate"><span class="no">03 — CURATE</span><p>계절과 날에 맞춰, 다시 구성합니다.</p></div>
+        <div class="film-cap" data-ch="expand"><span class="no">04 — CONNECT</span><p>마트의 매대부터 새벽 문 앞까지.</p>
+          <small>컬리 · 쿠팡 로켓배송 · 롯데마트 · 롯데맥스 · 홈플러스 · 카카오 선물하기</small></div>
+        <div class="film-cap" data-ch="daily"><span class="no">05 — DELIVER</span><p>그리고 누군가의 식탁에 닿습니다.</p></div>
+        <div class="film-cap" data-ch="city"><span class="no">06 — MHGLOBIZ</span><p>대한민국 유통의 중심에서 비상하다.</p></div>
+        <div class="film-cue">SCROLL</div>
+        <button class="film-skip" id="filmSkip" type="button">건너뛰기</button>
+        <div class="film-bar" id="filmBar"></div>
+      </div>
+    </div>
+  </section>
 
   <!-- 회사소개 화면: 아래 내용을 채워 넣으면 됩니다 -->
   <main class="page" id="about" aria-label="회사소개" inert>
@@ -389,8 +466,10 @@
   const FILTER_HIT2 = 'blur(11px) brightness(.4) saturate(.3) contrast(1.05)';     // 다른 마커로 옮길 때
 
   const $ = id => document.getElementById(id);
-  const stage = $('stage'), bg = $('bg'), tint = $('tint'), vig = $('vig'),
+  const stage = $('stage'), bg = $('bg'), loopVid = $('loop'), tint = $('tint'), vig = $('vig'),
         popup = $('popup'), flash = $('flash');
+  /* 배경 필터는 사진과 반복 영상에 똑같이 */
+  const setBgFilter = f => { bg.style.filter = f; loopVid.style.filter = f; };
   let current = null, shift = 0, openTimer = 0;
 
   /* 편집 모드: 주소 뒤에 ?edit=1 을 붙이면 마커를 끌어 옮길 수 있음 */
@@ -405,9 +484,10 @@
   }
 
   /* 마커 생성 */
-  PARTNERS.forEach(p => {
+  PARTNERS.forEach((p, i) => {
     const m = document.createElement('button');
     m.className = 'marker'; m.dataset.id = p.id; m.style.left = p.x + '%'; m.style.top = p.y + '%';
+    m.style.setProperty('--i', i);   // 영상이 끝난 뒤 하나씩 떠오르는 순서
     m.setAttribute('aria-label', p.name + ' 보기');
     m.innerHTML = '<span class="plus"></span><span class="tip">' + p.name + '</span><span class="coord"></span>';
     m.addEventListener('click', e => { e.stopPropagation(); if (!EDIT) toggle(p.id); });
@@ -491,11 +571,11 @@
     stage.style.setProperty('--shift', '0px'); shift = 0;
     if (maxShift()) setShift((0.5 - p.x / 100) * stage.offsetWidth);
 
-    bg.style.filter = FILTER_MENU;
+    setBgFilter(FILTER_MENU);
     tint.style.opacity = MENU.tint; vig.style.opacity = MENU.vig;
     if (!quiet) {
-      bg.animate([{ offset: .26, filter: first ? FILTER_HIT : FILTER_HIT2 }, { offset: 1, filter: FILTER_MENU }],
-                 { duration: 1000, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      [bg, loopVid].forEach(el => el.animate([{ offset: .26, filter: first ? FILTER_HIT : FILTER_HIT2 }, { offset: 1, filter: FILTER_MENU }],
+                 { duration: 1000, easing: 'cubic-bezier(.2,.7,.2,1)' }));
       flash.animate([{ opacity: 0 }, { opacity: first ? .2 : .1, offset: .12 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' });
     }
 
@@ -539,7 +619,7 @@
     current = null;
     clearTimeout(openTimer);
     document.body.classList.remove('menu');
-    bg.style.filter = 'none'; tint.style.opacity = 0; vig.style.opacity = 0;
+    setBgFilter('none'); tint.style.opacity = 0; vig.style.opacity = 0;
     stage.style.setProperty('--zoom', 1);
     popup.classList.remove('show');
     document.querySelectorAll('.marker').forEach(n => n.classList.remove('active'));
@@ -575,6 +655,7 @@
     pageEl.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = (i % 3) * 90 + 'ms'; io.observe(el); });
   }
   function setView(v, instant) {
+    if (window.mhFilm && window.mhFilm.isActive()) window.mhFilm.skip();   // 메뉴를 누르면 영상은 끝내고 이동
     if (v === view) { if (v === 'home') close(); return; }
     view = v;
     close();
@@ -613,5 +694,6 @@
   document.addEventListener('click', e => { if (!e.target.closest('.nav, .burger')) closeNav(); });
   addEventListener('resize', () => { if (current) open(current, true); else setShift(shift); });
 </script>
+<script type="module" src="film/player.js"></script>
 </body>
 </html>
