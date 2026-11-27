@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>배경 필터 시연</title>
+<style>
+  :root {
+    --panel-bg: rgba(14, 16, 24, .82);
+    --panel-fg: #eef0f6;
+    --muted: #9aa1b5;
+    --accent: #ffb48a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0d14; color: var(--panel-fg);
+    font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+
+  /* 배경 무대 */
+  .stage { position: fixed; inset: 0; overflow: hidden; }
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    transform: scale(1.06); transition: filter .9s ease; will-change: filter; }
+  .layer { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .9s ease; }
+  .haze { background: linear-gradient(180deg, #b7b3de 0%, #f1bfae 55%, #f6d7c2 100%); mix-blend-mode: screen; }
+  .tint { mix-blend-mode: color; }
+  .vig  { background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 38%, rgba(0,0,0,.88) 100%); }
+
+  /* 마커 + 팝업 */
+  .marker { position: absolute; left: 54%; top: 46%; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+    border-radius: 50%; border: 2px solid #fff; background: rgba(255,255,255,.12); color: #fff;
+    font-size: 28px; line-height: 38px; text-align: center; cursor: pointer; padding: 0;
+    backdrop-filter: blur(2px); transition: transform .3s, background .3s; }
+  .marker::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid #fff;
+    animation: pulse 2s ease-out infinite; }
+  .marker:hover { transform: scale(1.12); background: rgba(255,255,255,.28); }
+  .marker.open { transform: rotate(45deg); background: rgba(255,255,255,.3); }
+  @keyframes pulse { from { transform: scale(1); opacity: .8; } to { transform: scale(2.2); opacity: 0; } }
+  .popup { position: absolute; left: calc(54% + 40px); top: calc(46% - 56px); width: 230px; padding: 14px 16px;
+    border-radius: 10px; background: rgba(14,16,24,.78); border: 1px solid rgba(255,255,255,.22);
+    backdrop-filter: blur(8px); opacity: 0; transform: translateY(8px); pointer-events: none;
+    transition: opacity .5s ease .25s, transform .5s ease .25s; }
+  .popup.show { opacity: 1; transform: none; pointer-events: auto; }
+  .popup b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .popup span { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+  .hint { position: absolute; left: 20px; top: 18px; font-size: 13px; color: rgba(255,255,255,.85);
+    text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+
+  /* 조절 패널 */
+  .panel { position: fixed; right: 16px; bottom: 16px; width: 300px; max-height: calc(100vh - 32px); overflow: auto;
+    padding: 16px; border-radius: 14px; background: var(--panel-bg); border: 1px solid rgba(255,255,255,.12);
+    backdrop-filter: blur(10px); font-size: 13px; }
+  .panel h1 { font-size: 15px; margin: 0 0 10px; }
+  .presets { display: flex; gap: 6px; margin-bottom: 12px; }
+  .presets button, .toggle { flex: 1; padding: 8px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2);
+    background: transparent; color: var(--panel-fg); cursor: pointer; font: inherit; }
+  .presets button:hover, .toggle:hover { border-color: var(--accent); }
+  .presets button.on { background: var(--accent); color: #1a1208; border-color: var(--accent); font-weight: 600; }
+  .toggle { width: 100%; margin-bottom: 12px; }
+  .toggle.on { border-color: var(--accent); color: var(--accent); }
+  .row { display: grid; grid-template-columns: 70px 1fr 42px; align-items: center; gap: 8px; margin: 7px 0; }
+  .row label { color: var(--muted); }
+  .row output { text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=color] { width: 100%; height: 24px; border: 0; background: none; padding: 0; }
+  .css { margin-top: 12px; padding: 10px; border-radius: 8px; background: rgba(255,255,255,.06);
+    font: 11.5px/1.5 ui-monospace, Consolas, monospace; color: #cfd4e4; white-space: pre-wrap; word-break: break-all; }
+
+  @media (max-width: 640px) {
+    .panel { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 52vh; }
+    .popup { left: 8px; top: 12%; }
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <img id="bg" src="assets/images/jamsil-hero.jpg" alt="잠실 상공 야경">
+    <div class="layer haze" id="haze"></div>
+    <div class="layer tint" id="tint"></div>
+    <div class="layer vig" id="vig"></div>
+    <div class="hint">가운데 + 를 눌러 보세요</div>
+    <button class="marker" id="marker" aria-label="파트너사 보기">+</button>
+    <div class="popup" id="popup">
+      <b>파트너사 이름 (예시)</b>
+      <span>마커를 누르면 배경에 필터가 걸리고, 작은 팝업으로 파트너사를 소개합니다.</span>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <h1>클릭했을 때의 배경 필터</h1>
+    <div class="presets" id="presets">
+      <button data-p="original">원본</button>
+      <button data-p="haze">파스텔 안개</button>
+      <button data-p="gta" class="on">GTA 일시정지</button>
+    </div>
+    <button class="toggle" id="toggle">필터 켜기 / 끄기</button>
+
+    <div class="row"><label>블러</label><input type="range" id="blur" min="0" max="20" step="0.5"><output></output></div>
+    <div class="row"><label>밝기</label><input type="range" id="bri" min="0.2" max="1.4" step="0.01"><output></output></div>
+    <div class="row"><label>채도</label><input type="range" id="sat" min="0" max="1.5" step="0.01"><output></output></div>
+    <div class="row"><label>대비</label><input type="range" id="con" min="0.5" max="1.4" step="0.01"><output></output></div>
+    <div class="row"><label>안개</label><input type="range" id="hazeA" min="0" max="0.8" step="0.01"><output></output></div>
+    <div class="row"><label>색 입히기</label><input type="range" id="tintA" min="0" max="0.7" step="0.01"><output></output></div>
+    <div class="row"><label>색상</label><input type="color" id="tintC"><span></span><span></span></div>
+    <div class="row"><label>비네팅</label><input type="range" id="vigA" min="0" max="1" step="0.01"><output></output></div>
+
+    <div class="css" id="cssOut"></div>
+  </aside>
+
+<script>
+  const PRESETS = {
+    original: { blur: 0,   bri: 1,    sat: 1,    con: 1,    hazeA: 0,    tintA: 0,    tintC: '#6a7fb5', vigA: 0 },
+    haze:     { blur: 0.5, bri: 1.1,  sat: 0.6,  con: 0.78, hazeA: 0.5,  tintA: 0.12, tintC: '#8f9bd0', vigA: 0.1 },
+    gta:      { blur: 6,   bri: 0.55, sat: 0.45, con: 1,    hazeA: 0,    tintA: 0.22, tintC: '#4a5f94', vigA: 0.85 }
+  };
+  const ids = ['blur','bri','sat','con','hazeA','tintA','tintC','vigA'];
+  const el = Object.fromEntries(ids.map(i => [i, document.getElementById(i)]));
+  const bg = document.getElementById('bg'), haze = document.getElementById('haze'),
+        tint = document.getElementById('tint'), vig = document.getElementById('vig'),
+        marker = document.getElementById('marker'), popup = document.getElementById('popup'),
+        toggle = document.getElementById('toggle'), cssOut = document.getElementById('cssOut');
+
+  let active = { ...PRESETS.gta };
+  let isOn = false;
+
+  function paint() {
+    const v = isOn ? active : PRESETS.original;
+    bg.style.filter = `blur(${v.blur}px) brightness(${v.bri}) saturate(${v.sat}) contrast(${v.con})`;
+    haze.style.opacity = v.hazeA;
+    tint.style.background = v.tintC;
+    tint.style.opacity = v.tintA;
+    vig.style.opacity = v.vigA;
+    marker.classList.toggle('open', isOn);
+    popup.classList.toggle('show', isOn);
+    toggle.classList.toggle('on', isOn);
+    toggle.textContent = isOn ? '필터 끄기 (원래대로)' : '필터 켜기';
+  }
+
+  function syncControls() {
+    ids.forEach(i => {
+      el[i].value = active[i];
+      const out = el[i].parentElement.querySelector('output');
+      if (out) out.textContent = Number(active[i]).toFixed(2).replace(/\.?0+$/, '');
+    });
+    cssOut.textContent =
+`filter: blur(${active.blur}px) brightness(${active.bri}) saturate(${active.sat}) contrast(${active.con});
+안개 ${active.hazeA} · 색 ${active.tintC} ${active.tintA} · 비네팅 ${active.vigA}`;
+  }
+
+  function setPresetButton(name) {
+    document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', b.dataset.p === name));
+  }
+
+  document.querySelectorAll('#presets button').forEach(b => b.addEventListener('click', () => {
+    active = { ...PRESETS[b.dataset.p] };
+    setPresetButton(b.dataset.p);
+    isOn = b.dataset.p !== 'original';
+    syncControls(); paint();
+  }));
+  ids.forEach(i => el[i].addEventListener('input', () => {
+    active[i] = i === 'tintC' ? el[i].value : parseFloat(el[i].value);
+    setPresetButton(null);
+    isOn = true;
+    syncControls(); paint();
+  }));
+  const flip = () => { isOn = !isOn; paint(); };
+  marker.addEventListener('click', flip);
+  toggle.addEventListener('click', flip);
+
+  syncControls(); paint();
+</script>
+</body>
+</html>

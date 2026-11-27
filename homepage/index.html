@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MHGLOBIZ | 잠실 유통 파트너</title>
+<meta name="description" content="대한민국 유통의 중심에서 비상하다. 잠실에서 주요 유통 파트너사와 함께합니다.">
+<style>
+  :root {
+    --fg: #f3f5fa;
+    --muted: #a9b0c4;
+    --accent: #ffb48a;
+    --panel: rgba(12, 14, 22, .80);
+    --line: rgba(255, 255, 255, .2);
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --header-h: 72px;          /* 상단 흰색 헤더바 높이 — 화면은 이 아래부터 시작 */
+    --popup-alpha: .5;       /* 검은 패널의 불투명도: 1에 가까울수록 진하고, 낮을수록 뒤 화면이 비쳐 보임 */
+    --btn-alpha: .5;   /* ON(눌렀을 때 검은 바탕)의 불투명도. OFF(흰 바탕)는 완전 불투명 */     /* + 버튼(흰색/검은색 바탕)의 불투명도 — 같은 방식 */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0c13; color: var(--fg);
+    font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+  button { font: inherit; color: inherit; }
+
+  /* ── 배경 무대: 화면을 덮는 16:9 영역. 마커는 이 영역 기준 % 좌표 ── */
+  .stage {
+    position: absolute; left: 50%; top: 0;        /* 위쪽을 헤더 바로 아래에 맞추고, 남는 부분은 아래쪽에서 잘림 */
+    width: max(100vw, calc((100dvh - var(--header-h)) * 16 / 9));
+    height: max(calc(100dvh - var(--header-h)), calc(100vw * 9 / 16));
+    transform: translate(calc(-50% + var(--shift, 0px)), 0) scale(var(--zoom, 1));
+    transform-origin: 50% 50%;
+    transition: transform 1s var(--ease), transform-origin 1s var(--ease);
+    touch-action: none; user-select: none;
+  }
+  .stage.panning { transition: none; }
+  /* 헤더 아래의 화면 영역 — 확대·블러가 헤더 위로 넘치지 않도록 여기서 잘라냄 */
+  .scene { position: fixed; left: 0; right: 0; top: var(--header-h); bottom: 0; overflow: hidden;
+    transition: transform 1s var(--ease); }
+  /* 회사소개 화면(흰색): 평소엔 화면 아래에 대기하다가, 회사소개를 누르면 올라오고 현재 화면은 헤더 뒤로 올라가 사라짐 */
+  .page { position: fixed; left: 0; right: 0; top: var(--header-h); bottom: 0; z-index: 1; overflow-y: auto;
+    background: #fff; color: #1b2033; transform: translateY(100%); transition: transform 1s var(--ease); }
+  .page-inner { max-width: 1040px; margin: 0 auto; padding: 72px 28px; }
+  .page-inner h1 { margin: 0 0 16px; font-size: 32px; letter-spacing: -.01em; }
+  .page-inner p { margin: 0; font-size: 15px; line-height: 1.8; color: #8a90a2; }
+  body.view-about .scene { transform: translateY(-100%); }
+  body.view-about .page { transform: none; }
+  body.noanim .scene, body.noanim .page { transition: none !important; }
+  .photo { position: absolute; inset: 0; overflow: hidden; }
+  .photo img { width: 100%; height: 100%; display: block; -webkit-user-drag: none; transition: filter 1s var(--ease); }
+  .layer { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1s var(--ease); }
+  .tint { background: #4a5f94; mix-blend-mode: color; }
+  .vig { background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 38%, rgba(0,0,0,.88) 100%); }
+
+  /* 화면 고정 비네팅(무대가 움직여도 가장자리는 항상 어둡게) */
+  .screen-vig { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1s var(--ease);
+    background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 45%, rgba(0,0,0,.75) 100%); z-index: 2; }
+  body.menu .screen-vig { opacity: 1; }
+  /* 전환 순간의 번쩍임 */
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 7; }
+
+  /* ── 마커: + 는 글자가 아니라 가로·세로 막대를 정중앙에 그려 상하좌우 균형을 맞춤 ── */
+  .marker { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; padding: 0; z-index: 3;
+    border-radius: 50%; border: 0; cursor: pointer;   /* OFF: 불투명한 흰 바탕 + 검은 + */
+    background: #fff; backdrop-filter: blur(3px);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
+    scale: calc(1 / var(--zoom, 1));   /* 화면이 확대돼도 마커 크기는 그대로 */
+    transition: transform .3s, background .4s, border-color .4s, box-shadow .4s, opacity .5s, scale 1s var(--ease); }
+  .marker .plus { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; pointer-events: none; }
+  .marker .plus::before, .marker .plus::after { content: ""; position: absolute; background: #000; border-radius: 1px; transition: background .4s; }
+  .marker .plus::before { left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; }
+  .marker .plus::after  { top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; }
+  .marker::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.9);
+    animation: pulse 2.4s ease-out infinite; pointer-events: none; }
+  .marker:nth-of-type(2n)::after { animation-delay: .6s; }
+  .marker:nth-of-type(3n)::after { animation-delay: 1.2s; }
+  .marker:hover, .marker:focus-visible { transform: scale(1.14); outline: none; }
+  .marker .tip { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%) translateY(4px);
+    padding: 5px 11px; border-radius: 0; font-size: 12.5px; line-height: 1.4; white-space: nowrap; font-weight: 600; color: #fff;
+    background: #000; opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s; }
+  .marker:hover .tip, .marker:focus-visible .tip { opacity: 1; transform: translateX(-50%); }
+  body.menu .marker { opacity: .6; }
+  /* 선택된 마커: 검은 바탕에 흰색 + */
+  body.menu .marker.active { opacity: 1; transform: none; background: rgba(0, 0, 0, var(--btn-alpha)); box-shadow: none; }
+  body.menu .marker.active .plus::before, body.menu .marker.active .plus::after { background: #fff; }
+  body.menu .marker.active::after { animation: none; opacity: 0; }
+  body.menu .marker.active .tip { opacity: 0; }
+  @keyframes pulse { from { transform: scale(1); opacity: .8; } to { transform: scale(2.3); opacity: 0; } }
+
+  /* ── 팝업(메뉴 카드): 옆으로 펼쳐지며 등장, 내용은 차례로 나타남 ── */
+  .popup { position: fixed; z-index: 5; width: 270px; padding: 20px 22px 18px; border-radius: 0;
+    background: rgba(0, 0, 0, var(--popup-alpha)); color: #fff;   /* 테두리 없이 검은 바탕(투명도는 --popup-alpha), 글자는 모두 흰색 */
+    backdrop-filter: blur(10px); pointer-events: none; opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path .7s var(--ease), opacity .3s ease; }
+  .popup[data-side="l"] { clip-path: inset(0 0 0 100%); }
+  .popup.show { opacity: 1; clip-path: inset(0 0 0 0); pointer-events: auto; }
+  .popup > :not(.close) { opacity: 0; transform: translateY(8px); transition: opacity .4s ease, transform .4s ease; }
+  .popup.show > :not(.close) { opacity: 1; transform: none; transition-delay: calc(var(--i, 0) * 90ms + 260ms); }
+  .popup > :nth-child(2) { --i: 0; } .popup > :nth-child(3) { --i: 1; }
+  .popup > :nth-child(4) { --i: 2; } .popup > :nth-child(5) { --i: 2; }
+  .popup .cat { display: inline-block; font-size: 11px; letter-spacing: .08em; color: #fff; margin-bottom: 8px; }
+  .popup h2 { margin: 0 0 8px; font-size: 19px; line-height: 1.3; font-weight: 700; color: #fff; }
+  .popup p { margin: 0; font-size: 13px; line-height: 1.65; color: #fff; }
+  .popup .subs { margin-top: 2px; max-height: 52vh; overflow-y: auto; }
+  .popup .sub + .sub { margin-top: 16px; }
+  .popup .sub h3 { display: inline; margin: 0 8px 0 0; font-size: 15px; color: #fff; }
+  .popup .sub span { font-size: 11px; letter-spacing: .06em; color: #fff; }
+  .popup .sub p { margin-top: 5px; }
+  .popup .close { position: absolute; right: 10px; top: 8px; width: 28px; height: 28px; border: 0; background: none;
+    font-size: 20px; color: #fff; cursor: pointer; opacity: .75; transition: opacity .2s; }
+  .popup .close:hover { opacity: 1; }
+
+  /* ── 상단 흰색 헤더바 ── */
+  .site-header { position: fixed; left: 0; right: 0; top: 0; height: var(--header-h); z-index: 10;
+    display: flex; align-items: center; gap: 16px; padding: 0 28px;
+    background: #fff; color: #1b2033; }
+  .site-header .logo { display: block; flex: none; }
+  .site-header .logo img { display: block; height: 34px; width: auto; }
+  .site-header .tag { padding-left: 16px; border-left: 1px solid #d7dae4; font-size: 13px; line-height: 1.3;
+    color: #4a5163; letter-spacing: .01em; }
+  /* 메뉴 */
+  .site-header .nav { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  .nav a { position: relative; padding: 10px 16px; font-size: 14.5px; font-weight: 600; color: #1b2033; text-decoration: none;
+    letter-spacing: .01em; border-radius: 6px; transition: color .25s, background .25s; }
+  .nav a::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 4px; height: 2px; background: #000032;
+    transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease); }
+  .nav a:hover, .nav a:focus-visible { color: #000032; background: #f2f4f9; outline: none; }
+  .nav a:hover::after, .nav a:focus-visible::after, .nav a.active::after { transform: scaleX(1); }
+  .nav a.active { color: #000032; }
+  .burger { display: none; margin-left: auto; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; position: relative; }
+  .burger::before, .burger::after, .burger span { content: ""; position: absolute; left: 10px; right: 10px; height: 2px; background: #1b2033;
+    border-radius: 1px; transition: transform .3s var(--ease), opacity .2s; }
+  .burger::before { top: 13px; } .burger span { top: 19px; } .burger::after { top: 25px; }
+  .burger[aria-expanded="true"]::before { transform: translateY(6px) rotate(45deg); }
+  .burger[aria-expanded="true"] span { opacity: 0; }
+  .burger[aria-expanded="true"]::after { transform: translateY(-6px) rotate(-45deg); }
+  .toast { position: fixed; left: 50%; bottom: 28px; z-index: 12; transform: translate(-50%, 12px); padding: 10px 18px; border-radius: 999px;
+    background: rgba(12, 14, 22, .88); color: #fff; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s var(--ease); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .hint { position: absolute; right: 24px; top: 24px; z-index: 4; font-size: 12.5px; color: rgba(255,255,255,.85);
+    text-shadow: 0 1px 8px rgba(0,0,0,.65); transition: opacity .5s; }
+  .hint .m { display: none; }
+  body.menu .hint { opacity: 0; }
+
+  /* ── 위치 편집 모드 (주소 뒤에 ?edit=1) ── */
+  body.edit .marker { cursor: grab; touch-action: none; }
+  body.edit .marker.dragging { cursor: grabbing; transform: scale(1.2); background: rgba(255,180,138,.4); border-color: var(--accent); }
+  body.edit .marker::after { animation: none; opacity: 0; }
+  .marker .coord { display: none; position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
+    padding: 2px 8px; border-radius: 4px; font-size: 11.5px; line-height: 1.5; white-space: nowrap;
+    background: rgba(10,12,20,.88); border: 1px solid var(--accent); color: var(--accent); pointer-events: none; }
+  body.edit .marker .coord { display: block; }
+  body.edit .marker .tip { display: none; }
+  .edit-panel { display: none; position: fixed; right: 16px; bottom: 16px; z-index: 6; width: 250px; padding: 14px;
+    border-radius: 10px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(10px); font-size: 12.5px; }
+  body.edit .edit-panel { display: block; }
+  .edit-panel b { display: block; margin-bottom: 6px; font-size: 14px; }
+  .edit-panel p { margin: 0 0 10px; color: var(--muted); line-height: 1.5; }
+  .edit-panel pre { margin: 0 0 10px; padding: 8px; border-radius: 6px; background: rgba(255,255,255,.06);
+    font: 11.5px/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+  .edit-panel .btns { display: flex; gap: 6px; }
+  .edit-panel button { flex: 1; padding: 7px 4px; border-radius: 6px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
+  .edit-panel button:hover { border-color: var(--accent); }
+
+  @media (max-width: 720px) {
+    :root { --header-h: 60px; }
+    .site-header { padding: 0 16px; gap: 12px; }
+    .site-header .logo img { height: 27px; }
+    .site-header .tag { padding-left: 12px; font-size: 11.5px; }
+    /* 좁은 화면: 메뉴는 햄버거 버튼 아래로 펼침 */
+    .burger { display: block; }
+    .site-header .nav { position: fixed; left: 0; right: 0; top: var(--header-h); margin: 0; flex-direction: column; align-items: stretch; gap: 0;
+      padding: 6px 16px 12px; background: #fff; border-bottom: 1px solid #e6e8ef; box-shadow: 0 10px 20px rgba(10,12,20,.16);
+      opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .25s, transform .3s var(--ease); }
+    .site-header .nav.open { opacity: 1; transform: none; pointer-events: auto; }
+    .nav a { padding: 14px 4px; border-radius: 0; border-bottom: 1px solid #eef0f5; font-size: 15px; }
+    .nav a:last-child { border-bottom: 0; }
+    .nav a::after { left: 4px; right: auto; width: 24px; bottom: 8px; }
+    .hint { right: auto; left: 0; right: 0; top: auto; bottom: 22px; text-align: center; }
+    .hint .d { display: none; } .hint .m { display: inline; }
+    .popup, .popup[data-side="l"] { left: 12px !important; right: 12px; top: auto !important; bottom: 24px; width: auto;
+      clip-path: inset(100% 0 0 0); }
+    .popup.show { clip-path: inset(0 0 0 0); }
+  }
+  @media (max-width: 520px) { .site-header .tag { display: none; } }
+  /* 모션 줄이기 설정(운영체제의 "애니메이션 효과 끔")을 쓰는 방문자에게는 확대·번쩍임·깜빡임을 빼고 부드러운 페이드만 보여줌.
+     주소 뒤에 ?motion=1 을 붙이면 그 설정과 상관없이 전체 연출을 볼 수 있음(확인용) */
+  .reduce .marker::after { animation: none; opacity: 0; }
+  .reduce .stage, .reduce .photo img, .reduce .layer, .reduce .screen-vig { transition-duration: .4s; }
+  .reduce .popup, .reduce .popup.show, .reduce .popup[data-side="l"] { clip-path: none !important; transition: opacity .3s ease; }
+  .reduce .popup > :not(.close), .reduce .popup.show > :not(.close) { transform: none; transition: none; opacity: 1; }
+  /* 화면 전환도 큰 움직임 대신 페이드로 */
+  .reduce .scene, .reduce .page { transition: opacity .3s ease; }
+  .reduce .page { transform: none; opacity: 0; pointer-events: none; }
+  .reduce body.view-about .scene { transform: none; opacity: 0; pointer-events: none; }
+  .reduce body.view-about .page { opacity: 1; pointer-events: auto; }
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="./" aria-label="MHGLOBIZ 홈"><img src="assets/images/logo-mhglobiz.png" alt="MHGLOBIZ"></a>
+    <span class="tag">대한민국 유통의 중심에서 비상하다.</span>
+    <nav class="nav" id="nav" aria-label="주요 메뉴"></nav>
+    <button class="burger" id="burger" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav"><span></span></button>
+  </header>
+  <div class="toast" id="toast" role="status"></div>
+
+  <div class="scene" id="scene">
+  <div class="stage" id="stage">
+    <div class="photo">
+      <img id="bg" src="assets/images/jamsil-hero-2560.webp"
+           srcset="assets/images/jamsil-hero-2560.webp 2560w, assets/images/jamsil-hero-3840.webp 3840w"
+           sizes="100vw" width="3840" height="2160" alt="해질녘 잠실 상공, 롯데월드타워가 중앙에 보이는 전경" draggable="false">
+      <div class="layer tint" id="tint"></div>
+      <div class="layer vig" id="vig"></div>
+    </div>
+    <!-- 마커는 JS가 PARTNERS 목록으로 생성 -->
+  </div>
+  <div class="screen-vig"></div>
+  <div class="flash" id="flash"></div>
+  <div class="hint"><span class="d">+ 를 눌러 파트너사를 확인하세요</span><span class="m">좌우로 밀어서 둘러보고, + 를 눌러 보세요</span></div>
+  </div>
+
+  <!-- 회사소개 화면: 아래 내용을 채워 넣으면 됩니다 -->
+  <main class="page" id="about" aria-label="회사소개" inert>
+    <div class="page-inner">
+      <h1>회사소개</h1>
+      <p>이곳에 회사소개 내용이 들어갑니다.</p>
+    </div>
+  </main>
+
+  <aside class="edit-panel" id="editPanel">
+    <b>마커 위치 편집</b>
+    <p>마커를 끌어서 원하는 곳에 놓으세요. 놓는 즉시 저장됩니다.</p>
+    <pre id="editOut"></pre>
+    <div class="btns"><button id="editCopy">좌표 복사</button><button id="editReset">처음으로</button></div>
+  </aside>
+
+  <section class="popup" id="popup" role="dialog" aria-live="polite" aria-labelledby="popTitle">
+    <button class="close" id="popClose" aria-label="닫기">×</button>
+    <span class="cat" id="popCat"></span>
+    <h2 id="popTitle"></h2>
+    <p id="popDesc"></p>
+    <div class="subs" id="popSubs"></div>
+  </section>
+
+<script>
+  /* ─────────────────────────────────────────────
+     파트너사 목록 — 여기만 고치면 마커/팝업이 바뀝니다.
+     x, y : 이미지 위 위치(%)  /  cat, desc : 팝업에 표시될 문구(임시)
+     ───────────────────────────────────────────── */
+  const PARTNERS = [
+    { id: 'kurly',    name: '마켓컬리', cat: '새벽배송 · 온라인 마켓', x: 36,   y: 21.9, desc: '소개 문구가 여기에 들어갑니다.' },
+    /* 버튼 하나에 여러 회사를 묶을 때는 items 를 씁니다 */
+    { id: 'lotte',    name: '롯데',     x: 57.2, y: 34.8, items: [
+        { name: '롯데마트', cat: '대형마트',      desc: '소개 문구가 여기에 들어갑니다.' },
+        { name: '롯데슈퍼', cat: '슈퍼마켓',      desc: '소개 문구가 여기에 들어갑니다.' },
+        { name: '롯데맥스', cat: '창고형 할인점', desc: '소개 문구가 여기에 들어갑니다.' } ] },
+    { id: 'homeplus', name: '홈플러스', cat: '대형마트',               x: 20,   y: 52.1, desc: '소개 문구가 여기에 들어갑니다.' },
+    { id: 'kakao',    name: '카카오',   x: 89.1, y: 26.5, items: [
+        { name: '카카오 선물하기', cat: '선물 플랫폼',   desc: '소개 문구가 여기에 들어갑니다.' },
+        { name: '카카오 쇼핑',     cat: '커머스 플랫폼', desc: '소개 문구가 여기에 들어갑니다.' } ] },
+    { id: 'openmkt',  name: '오픈마켓', cat: '주요 오픈마켓 채널',     x: 12.4, y: 24.9, desc: '소개 문구가 여기에 들어갑니다.' }
+  ];
+
+  /* GTA 일시정지 느낌의 배경 필터 값 + 전환 연출 값 */
+  const MENU = { blur: 6, brightness: .55, saturate: .45, contrast: 1, tint: .22, vig: .85 };
+  const ZOOM = 1.15;                                                    // 선택한 마커 쪽으로 밀고 들어가는 정도
+  const FILTER_MENU = `blur(${MENU.blur}px) brightness(${MENU.brightness}) saturate(${MENU.saturate}) contrast(${MENU.contrast})`;
+  const FILTER_HIT  = 'blur(16px) brightness(.28) saturate(.15) contrast(1.15)';   // 처음 열 때 순간 충격
+  const FILTER_HIT2 = 'blur(11px) brightness(.4) saturate(.3) contrast(1.05)';     // 다른 마커로 옮길 때
+
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), bg = $('bg'), tint = $('tint'), vig = $('vig'),
+        popup = $('popup'), flash = $('flash');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]motion=1/.test(location.search);
+  document.documentElement.classList.toggle('reduce', reduceMotion);
+  let current = null, shift = 0, openTimer = 0;
+
+  /* 편집 모드: 주소 뒤에 ?edit=1 을 붙이면 마커를 끌어 옮길 수 있음 */
+  const EDIT = new URLSearchParams(location.search).has('edit');
+  const DEFAULTS = PARTNERS.map(p => ({ id: p.id, x: p.x, y: p.y }));
+  if (EDIT) {
+    document.body.classList.add('edit');
+    try {
+      const saved = JSON.parse(localStorage.getItem('partnerPos') || '{}');
+      PARTNERS.forEach(p => { if (saved[p.id]) { p.x = saved[p.id].x; p.y = saved[p.id].y; } });
+    } catch (e) {}
+  }
+
+  /* 마커 생성 */
+  PARTNERS.forEach(p => {
+    const m = document.createElement('button');
+    m.className = 'marker'; m.dataset.id = p.id; m.style.left = p.x + '%'; m.style.top = p.y + '%';
+    m.setAttribute('aria-label', p.name + ' 보기');
+    m.innerHTML = '<span class="plus"></span><span class="tip">' + p.name + '</span><span class="coord"></span>';
+    m.addEventListener('click', e => { e.stopPropagation(); if (!EDIT) toggle(p.id); });
+    stage.appendChild(m);
+  });
+
+  function toggle(id) { if (EDIT) return; current === id ? close() : open(id); }
+
+  /* ── 편집 모드 동작 ── */
+  function posList() { return PARTNERS.map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y })); }
+  window.getPositions = posList;   // 콘솔/자동화에서 현재 좌표를 읽을 때 사용
+  function renderEdit() {
+    PARTNERS.forEach(p => {
+      const c = document.querySelector('.marker[data-id="' + p.id + '"] .coord');
+      if (c) c.textContent = p.name + ' · ' + p.x + ', ' + p.y;
+    });
+    $('editOut').textContent = PARTNERS.map(p => p.name + ': x ' + p.x + ', y ' + p.y).join('\n');
+  }
+  function saveEdit() {
+    try { localStorage.setItem('partnerPos', JSON.stringify(Object.fromEntries(PARTNERS.map(p => [p.id, { x: p.x, y: p.y }])))); } catch (e) {}
+  }
+  if (EDIT) {
+    renderEdit();
+    document.querySelectorAll('.marker').forEach(m => {
+      m.addEventListener('pointerdown', e => {
+        e.preventDefault(); m.setPointerCapture(e.pointerId); m.classList.add('dragging');
+        const p = PARTNERS.find(x => x.id === m.dataset.id);
+        const move = ev => {
+          const r = stage.getBoundingClientRect();
+          p.x = Math.round(Math.max(0, Math.min(100, (ev.clientX - r.left) / r.width * 100)) * 10) / 10;
+          p.y = Math.round(Math.max(0, Math.min(100, (ev.clientY - r.top) / r.height * 100)) * 10) / 10;
+          m.style.left = p.x + '%'; m.style.top = p.y + '%'; renderEdit();
+        };
+        const up = () => { m.classList.remove('dragging'); m.removeEventListener('pointermove', move);
+          m.removeEventListener('pointerup', up); m.removeEventListener('pointercancel', up); saveEdit(); };
+        m.addEventListener('pointermove', move); m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up);
+      });
+    });
+    $('editCopy').addEventListener('click', () => {
+      const txt = PARTNERS.map(p => `${p.name}: x ${p.x}, y ${p.y}`).join('\n');
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
+        () => { $('editCopy').textContent = '복사됨'; setTimeout(() => $('editCopy').textContent = '좌표 복사', 1500); },
+        () => { $('editCopy').textContent = '직접 복사하세요'; });
+    });
+    $('editReset').addEventListener('click', () => {
+      DEFAULTS.forEach(d => { const p = PARTNERS.find(x => x.id === d.id); p.x = d.x; p.y = d.y;
+        const m = document.querySelector('.marker[data-id="' + d.id + '"]'); m.style.left = d.x + '%'; m.style.top = d.y + '%'; });
+      renderEdit(); saveEdit();
+    });
+  }
+
+  /* ── 좌우 이동: 화면이 이미지보다 좁을 때(휴대폰 등) 밀어서 둘러보기 ── */
+  const maxShift = () => Math.max(0, (stage.offsetWidth - innerWidth) / 2);
+  function setShift(v) { shift = Math.max(-maxShift(), Math.min(maxShift(), v)); stage.style.setProperty('--shift', shift + 'px'); }
+  let panning = false, moved = false, startX = 0, startShift = 0;
+  stage.addEventListener('pointerdown', e => {
+    if (EDIT || e.target.closest('.marker') || maxShift() === 0) return;
+    panning = true; moved = false; startX = e.clientX; startShift = shift; stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!panning) return;
+    const dx = e.clientX - startX;
+    if (!moved && Math.abs(dx) > 6) { moved = true; stage.classList.add('panning'); }
+    if (moved) setShift(startShift + dx);
+  });
+  const endPan = () => { panning = false; stage.classList.remove('panning'); };
+  stage.addEventListener('pointerup', endPan); stage.addEventListener('pointercancel', endPan);
+
+  /* ── GTA 식 화면 전환: 마커 쪽으로 밀고 들어가며 순간 번쩍·블러 충격 후 어두운 일시정지 화면으로 안착 ── */
+  function open(id, quiet) {
+    const p = PARTNERS.find(x => x.id === id); if (!p) return;
+    const first = current === null;
+    current = id;
+    clearTimeout(openTimer);
+    document.body.classList.add('menu');
+
+    /* 줌 중심을 선택한 마커로: 처음 열 때는 중심만 즉시 옮겨 마커가 미끄러지지 않게 함 */
+    if (first) { stage.style.transition = 'none'; stage.style.transformOrigin = p.x + '% ' + p.y + '%'; void stage.offsetWidth; stage.style.transition = ''; }
+    else stage.style.transformOrigin = p.x + '% ' + p.y + '%';
+    stage.style.setProperty('--zoom', reduceMotion ? 1 : ZOOM);
+    stage.style.setProperty('--shift', '0px'); shift = 0;
+    if (maxShift()) setShift((0.5 - p.x / 100) * stage.offsetWidth);
+
+    bg.style.filter = FILTER_MENU;
+    tint.style.opacity = MENU.tint; vig.style.opacity = MENU.vig;
+    if (!reduceMotion && !quiet) {
+      bg.animate([{ offset: .26, filter: first ? FILTER_HIT : FILTER_HIT2 }, { offset: 1, filter: FILTER_MENU }],
+                 { duration: 1000, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      flash.animate([{ opacity: 0 }, { opacity: first ? .2 : .1, offset: .12 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' });
+    }
+
+    document.querySelectorAll('.marker').forEach(n => n.classList.toggle('active', n.dataset.id === id));
+    $('popTitle').textContent = p.name;
+    const multi = Array.isArray(p.items) && p.items.length > 0;
+    $('popCat').textContent = multi ? '' : p.cat;
+    $('popCat').style.display = multi ? 'none' : '';
+    $('popDesc').textContent = multi ? '' : p.desc;
+    $('popDesc').style.display = multi ? 'none' : '';
+    const subs = $('popSubs'); subs.replaceChildren();
+    if (multi) p.items.forEach(it => {
+      const d = document.createElement('div'); d.className = 'sub';
+      const h = document.createElement('h3'); h.textContent = it.name;
+      const c = document.createElement('span'); c.textContent = it.cat;
+      const t = document.createElement('p'); t.textContent = it.desc;
+      d.append(h, c, t); subs.appendChild(d);
+    });
+
+    popup.classList.remove('show');
+    openTimer = setTimeout(() => { place(p); popup.classList.add('show'); }, quiet ? 30 : 260);
+  }
+
+  /* 팝업을 마커 옆에 배치(오른쪽 우선, 공간 없으면 왼쪽). 줌 중심이 마커라서 최종 화면 좌표를 미리 계산할 수 있음.
+     모바일은 CSS가 하단 시트로 처리 */
+  function place(p) {
+    const sw = stage.offsetWidth, sh = stage.offsetHeight;
+    const sc = $('scene').getBoundingClientRect();           // 헤더 아래 화면 영역
+    const cx = sc.left + (sc.width - sw) / 2 + shift + sw * p.x / 100;
+    const cy = sc.top + sh * p.y / 100;                       // 이미지 위쪽이 화면 위쪽에 붙어 있음
+    const w = popup.offsetWidth, h = popup.offsetHeight, gap = 34;
+    let left = cx + gap, side = 'r';
+    if (left + w > innerWidth - 16) { left = cx - gap - w; side = 'l'; }
+    let top = Math.max(sc.top + 16, Math.min(sc.bottom - h - 24, cy - 40));
+    popup.dataset.side = side;
+    popup.style.left = Math.max(12, left) + 'px'; popup.style.top = top + 'px';
+  }
+
+  function close() {
+    if (current === null) return;
+    current = null;
+    clearTimeout(openTimer);
+    document.body.classList.remove('menu');
+    bg.style.filter = 'none'; tint.style.opacity = 0; vig.style.opacity = 0;
+    stage.style.setProperty('--zoom', 1);
+    popup.classList.remove('show');
+    document.querySelectorAll('.marker').forEach(n => n.classList.remove('active'));
+  }
+
+  $('popClose').addEventListener('click', close);
+  stage.addEventListener('click', () => { if (moved) { moved = false; return; } close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeNav(); } });
+
+  /* ── 헤더 메뉴 ──
+     href 가 없는 항목은 아직 페이지가 없는 메뉴라서 누르면 "준비 중" 안내만 띄웁니다. 페이지가 생기면 href 만 채우세요. */
+  /* view: 'home' | 'about' 은 화면 전환 메뉴. 아무것도 없는 항목(문의)은 "준비 중" 안내만 띄움 */
+  const NAV_ITEMS = [
+    { label: 'HOME', view: 'home' },
+    { label: '회사소개', view: 'about' },
+    { label: '문의' }
+  ];
+  const navEl = $('nav'), burger = $('burger'), toastEl = $('toast');
+  let toastTimer = 0;
+  function showToast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+  function closeNav() { navEl.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', '메뉴 열기'); }
+  /* 화면 전환: 회사소개 → 현재 화면이 헤더 뒤로 올라가 사라지고 흰 화면이 아래에서 올라옴. HOME → 반대로 */
+  const sceneEl = $('scene'), pageEl = $('about');
+  let view = 'home';
+  function setView(v, instant) {
+    if (v === view) { if (v === 'home') close(); return; }
+    view = v;
+    close();
+    if (instant) document.body.classList.add('noanim');
+    document.body.classList.toggle('view-about', v === 'about');
+    sceneEl.inert = v !== 'home'; pageEl.inert = v !== 'about';
+    navEl.querySelectorAll('a').forEach(a => {
+      const on = a.dataset.view === v;
+      a.classList.toggle('active', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+    });
+    if (instant) { void document.body.offsetWidth; document.body.classList.remove('noanim'); }
+  }
+  const viewFromHash = () => location.hash === '#about' ? 'about' : 'home';
+  NAV_ITEMS.forEach(it => {
+    const a = document.createElement('a');
+    a.textContent = it.label; a.href = it.view ? '#' + it.view : '#';
+    if (it.view) a.dataset.view = it.view;
+    a.addEventListener('click', e => {
+      e.preventDefault(); closeNav();
+      if (it.view) { it.view === view ? setView(it.view) : (location.hash = it.view); }
+      else showToast(it.label + ' 페이지는 준비 중입니다');
+    });
+    navEl.appendChild(a);
+  });
+  addEventListener('hashchange', () => setView(viewFromHash()));
+  document.querySelector('.site-header .logo').addEventListener('click', e => { e.preventDefault(); closeNav(); location.hash = 'home'; setView('home'); });
+  navEl.querySelector('a[data-view="home"]').classList.add('active');
+  navEl.querySelector('a[data-view="home"]').setAttribute('aria-current', 'page');
+  if (viewFromHash() === 'about') setView('about', true);
+  burger.addEventListener('click', e => {
+    e.stopPropagation();
+    const open = navEl.classList.toggle('open');
+    burger.setAttribute('aria-expanded', String(open)); burger.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.nav, .burger')) closeNav(); });
+  addEventListener('resize', () => { if (current) open(current, true); else setShift(shift); });
+</script>
+</body>
+</html>
