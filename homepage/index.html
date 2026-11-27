@@ -39,9 +39,63 @@
   /* 회사소개 화면(흰색): 평소엔 화면 아래에 대기하다가, 회사소개를 누르면 올라오고 현재 화면은 헤더 뒤로 올라가 사라짐 */
   .page { position: fixed; left: 0; right: 0; top: var(--header-h); bottom: 0; z-index: 1; overflow-y: auto;
     background: #fff; color: #1b2033; transform: translateY(100%); transition: transform 1s var(--ease); }
-  .page-inner { max-width: 1040px; margin: 0 auto; padding: 72px 28px; }
-  .page-inner h1 { margin: 0 0 16px; font-size: 32px; letter-spacing: -.01em; }
-  .page-inner p { margin: 0; font-size: 15px; line-height: 1.8; color: #8a90a2; }
+  /* ── 회사소개 화면 ── */
+  .about { max-width: 1080px; margin: 0 auto; padding: 0 28px 120px; word-break: keep-all; }
+  .about section { padding-top: 104px; }
+  .about .a-hero { padding-top: 92px; }
+  .about .eyebrow { margin: 0 0 18px; font-size: 12.5px; font-weight: 700; letter-spacing: .18em; color: #000032; }
+  .about h1 { margin: 0 0 30px; font-size: clamp(38px, 6.2vw, 68px); line-height: 1.18; letter-spacing: -.035em; font-weight: 800; color: #0b0e1f; }
+  .about h2 { margin: 0 0 22px; font-size: clamp(26px, 3.6vw, 40px); line-height: 1.32; letter-spacing: -.03em; font-weight: 800; color: #0b0e1f; }
+  .about .lead { max-width: 660px; margin: 0; font-size: clamp(16px, 1.7vw, 19px); line-height: 1.9; color: #4a5163; }
+  .about .intro { max-width: 640px; margin: 0 0 44px; font-size: 16px; line-height: 1.9; color: #4a5163; }
+  .about .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .about .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .about .card { padding: 30px 28px 32px; background: #f4f5f9; border-radius: 4px; }
+  .about .card .no { font-size: 13px; font-weight: 700; letter-spacing: .12em; color: #8a90a2; }
+  .about .card h3 { margin: 16px 0 4px; font-size: 23px; line-height: 1.35; letter-spacing: -.02em; color: #0b0e1f; }
+  .about .card .en { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #000032; }
+  .about .card p { margin: 14px 0 0; font-size: 15px; line-height: 1.8; color: #4a5163; }
+  .about .card.dark { background: #000032; }
+  .about .card.dark .no, .about .card.dark .en, .about .card.dark h3, .about .card.dark p { color: #fff; }
+  .about .card.dark .no { opacity: .6; }
+  /* 연혁 */
+  .tl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 22px; margin: 48px 0 0; padding: 0; list-style: none; }
+  .tl > li { position: relative; padding-top: 30px; }
+  .tl > li::before { content: ""; position: absolute; left: 0; right: -22px; top: 0; height: 2px; background: #e3e5ee; }
+  .tl > li:last-child::before { right: 0; }
+  .tl > li::after { content: ""; position: absolute; left: 0; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: #000032; }
+  .tl .yr { font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: #000032; }
+  .tl ul { margin: 14px 0 0; padding: 0; list-style: none; }
+  .tl ul li { margin: 0 0 9px; font-size: 14.5px; line-height: 1.65; color: #4a5163; }
+  /* 채널 */
+  .chan h3 { margin: 0 0 22px; font-size: 24px; letter-spacing: -.02em; color: #0b0e1f; }
+  .chan .grp + .grp { margin-top: 22px; }
+  .chan .lab { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .1em; color: #000032; }
+  .chan .names { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chan .names span { padding: 8px 14px; border-radius: 999px; background: #fff; font-size: 14px; font-weight: 600; color: #1b2033; }
+  /* 마무리 */
+  .about .a-close { margin-top: 112px; padding: 72px 52px; border-radius: 4px; background: #000032; color: #fff; }
+  .about .a-close blockquote { margin: 0 0 24px; font-size: clamp(24px, 3.4vw, 38px); line-height: 1.45; letter-spacing: -.03em; font-weight: 800; }
+  .about .a-close p { max-width: 600px; margin: 0; font-size: 16px; line-height: 1.9; color: #fff; opacity: .78; }
+  .about .a-close .sign { margin-top: 36px; font-size: 13px; font-weight: 700; letter-spacing: .16em; opacity: 1; }
+  /* 스크롤하면 부드럽게 나타남 */
+  .rv-on .rv { opacity: 0; transform: translateY(18px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+  .rv-on .rv.in { opacity: 1; transform: none; }
+  .reduce .rv-on .rv { opacity: 1; transform: none; transition: none; }
+  @media (max-width: 860px) {
+    .tl { grid-template-columns: 1fr; gap: 34px 0; margin-top: 36px; }
+    .tl > li { padding: 0 0 0 30px; }
+    .tl > li::before { left: 5px; right: auto; top: 6px; bottom: -34px; width: 2px; height: auto; }
+    .tl > li:last-child::before { display: none; }
+    .tl > li::after { top: 6px; }
+  }
+  @media (max-width: 720px) {
+    .about { padding: 0 20px 80px; }
+    .about section { padding-top: 76px; }
+    .about .a-hero { padding-top: 56px; }
+    .about .grid3, .about .grid2 { grid-template-columns: 1fr; }
+    .about .a-close { margin-top: 80px; padding: 48px 28px; }
+  }
   body.view-about .scene { transform: translateY(-100%); }
   body.view-about .page { transform: none; }
   body.noanim .scene, body.noanim .page { transition: none !important; }
@@ -224,10 +278,85 @@
 
   <!-- 회사소개 화면: 아래 내용을 채워 넣으면 됩니다 -->
   <main class="page" id="about" aria-label="회사소개" inert>
-    <div class="page-inner">
-      <h1>회사소개</h1>
-      <p>이곳에 회사소개 내용이 들어갑니다.</p>
-    </div>
+    <article class="about">
+
+      <section class="a-hero">
+        <p class="eyebrow rv">ABOUT MH GLOBIZ</p>
+        <h1 class="rv">먹거리로<br>사람과 사람을 잇다.</h1>
+        <p class="lead rv">엠에이치 글로비즈는 2021년 5월 서울에서 시작한 글로벌 식품 소싱·유통 전문 기업입니다. 전 세계에서 엄선한 먹거리를 대한민국 유통의 중심에서 소비자의 식탁까지 잇습니다.</p>
+      </section>
+
+      <section>
+        <p class="eyebrow rv">PHILOSOPHY</p>
+        <h2 class="rv">일관성, 신뢰, 그리고<br>식품에 대한 열정.</h2>
+        <p class="intro rv">우리가 일하는 방식은 세 가지로 요약됩니다. 소비자가 안심하고 선택할 수 있는 차별화된 가치를 만드는 것, 그것이 모든 판단의 기준입니다.</p>
+        <div class="grid3">
+          <div class="card rv"><span class="no">01</span><h3>일관성</h3><span class="en">CONSISTENCY</span><p>언제 만나도 한결같도록. 같은 기준으로 상품과 서비스를 지켜 갑니다.</p></div>
+          <div class="card rv"><span class="no">02</span><h3>신뢰</h3><span class="en">RELIABILITY</span><p>소비자가 안심하고 선택할 수 있는 가치를, 파트너가 오래 믿고 함께할 수 있는 약속을 드립니다.</p></div>
+          <div class="card rv"><span class="no">03</span><h3>열정</h3><span class="en">PASSION</span><p>식품에 대한 열정으로 고객의 식탁에 즐거움을 더합니다.</p></div>
+        </div>
+      </section>
+
+      <section>
+        <p class="eyebrow rv">WHAT WE DO</p>
+        <h2 class="rv">공부하고, 찾고,<br>새롭게 만들어 갑니다.</h2>
+        <p class="intro rv">Study! Find! Develop! 소비자의 취향과 시장의 흐름을 먼저 읽고, 국내에 없던 먹거리를 찾아 식탁에 올립니다.</p>
+        <div class="grid3">
+          <div class="card rv"><h3>다양한 상품군</h3><span class="en">PRODUCT RANGE</span><p>캔디, 초콜릿, 스낵, 베이커리류부터 프리미엄 식품까지. 소비자의 트렌드와 니즈에 맞춘 폭넓은 라인업을 갖췄습니다.</p></div>
+          <div class="card rv"><h3>품질과 맛에 대한 고집</h3><span class="en">QUALITY</span><p>높은 재구매율은 우수한 원재료와 뛰어난 맛에서 나옵니다. 검증된 상품만 엄선해 유통합니다.</p></div>
+          <div class="card dark rv"><h3>혁신을 향한 도약</h3><span class="en">INNOVATION</span><p>국내 시장에 없던 독창적이고 가치 있는 글로벌 신상품을 꾸준히 개발하고 소싱해, 새로운 미식 경험을 제안합니다.</p></div>
+        </div>
+      </section>
+
+      <section>
+        <p class="eyebrow rv">MILESTONES</p>
+        <h2 class="rv">2021년 5월에 시작해,<br>쉬지 않고 넓혀 왔습니다.</h2>
+        <ol class="tl">
+          <li class="rv"><div class="yr">2021–2022</div><ul><li>회사 설립 및 이커머스 진출</li><li>오프라인 유통망 확보</li></ul></li>
+          <li class="rv"><div class="yr">2023</div><ul><li>자체 브랜드(PB) 기획</li><li>해외 직수입 라인 본격 가동</li></ul></li>
+          <li class="rv"><div class="yr">2024</div><ul><li>대규모 물류 센터 인프라 확장</li><li>전사적 비즈니스 고도화</li></ul></li>
+          <li class="rv"><div class="yr">2025</div><ul><li>글로벌 소싱 역량 대폭 강화</li><li>다양한 트렌드 맞춤 PB 출시</li></ul></li>
+          <li class="rv"><div class="yr">2026</div><ul><li>K-Food 해외 수출 판로 개척</li><li>스마트 물류·유통 시스템 도입</li></ul></li>
+        </ol>
+      </section>
+
+      <section>
+        <p class="eyebrow rv">PARTNERS</p>
+        <h2 class="rv">대한민국 유통의 중심에서,<br>모든 채널로.</h2>
+        <p class="intro rv">서울의 중심, 잠실에 자리한 본사는 국내 온·오프라인 메이저 유통망은 물론 글로벌 소싱과 수출입 비즈니스를 가장 가까이에서 이어 줍니다.</p>
+        <div class="grid2">
+          <div class="card chan rv">
+            <h3>오프라인</h3>
+            <div class="grp"><p class="lab">대형마트 · 창고형 매장</p><div class="names"><span>롯데마트</span><span>롯데마트 맥스(MAXX)</span><span>홈플러스</span></div></div>
+            <div class="grp"><p class="lab">SSM · 슈퍼마켓</p><div class="names"><span>롯데슈퍼</span><span>홈플러스 익스프레스</span></div></div>
+          </div>
+          <div class="card chan rv">
+            <h3>온라인</h3>
+            <div class="grp"><p class="lab">프리미엄 · 퀵배송</p><div class="names"><span>쿠팡(로켓배송 공식 파트너)</span><span>마켓컬리</span><span>SSG.COM</span><span>롯데ON</span></div></div>
+            <div class="grp"><p class="lab">B2C · 선물하기</p><div class="names"><span>카카오톡 선물하기·쇼핑하기</span><span>네이버 스마트스토어</span></div></div>
+            <div class="grp"><p class="lab">오픈마켓 · 라이프스타일</p><div class="names"><span>11번가</span><span>G마켓</span><span>옥션</span><span>오늘의집</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="eyebrow rv">ORGANIZATION</p>
+        <h2 class="rv">기획부터 공급까지,<br>하나의 팀으로 움직입니다.</h2>
+        <div class="grid2" style="margin-top:40px">
+          <div class="card rv"><h3>영업 관리</h3><span class="en">SALES MANAGEMENT</span><p>국내 온·오프라인 핵심 채널을 총괄하며, 전략적인 영업 전개로 시장 점유율을 높이고 접점을 넓힙니다.</p></div>
+          <div class="card rv"><h3>무역 · 마케팅</h3><span class="en">TRADE &amp; MARKETING</span><p>무역부는 글로벌 소싱과 시장 개척을, 전략부는 트렌디한 마케팅과 디자인으로 매출 성장을 이끕니다.</p></div>
+          <div class="card rv"><h3>물류 · 재고</h3><span class="en">LOGISTICS &amp; INVENTORY</span><p>고도화된 ERP 시스템으로 재고를 관리하며, 빠르고 정확한 무결점 공급망(Supply Chain)을 유지합니다.</p></div>
+          <div class="card rv"><h3>경영 지원</h3><span class="en">MANAGEMENT SUPPORT</span><p>인사와 재무를 맡아 투명하고 효율적인 기업 운영과 최적화된 자원 관리를 뒷받침합니다.</p></div>
+        </div>
+      </section>
+
+      <section class="a-close rv">
+        <blockquote>엠에이치 글로비즈에게 식품은<br>사람과 사람을 연결하고 정을 나누는 매개체입니다.</blockquote>
+        <p>오랫동안 신뢰할 수 있는 관계를 구축하고, 상생 발전을 통해 새로운 비즈니스 가치를 창출하겠습니다.</p>
+        <p class="sign">MH GLOBIZ CO., LTD.</p>
+      </section>
+
+    </article>
   </main>
 
   <aside class="edit-panel" id="editPanel">
@@ -452,10 +581,18 @@
   /* 화면 전환: 회사소개 → 현재 화면이 헤더 뒤로 올라가 사라지고 흰 화면이 아래에서 올라옴. HOME → 반대로 */
   const sceneEl = $('scene'), pageEl = $('about');
   let view = 'home';
+  /* 회사소개는 스크롤하며 문단이 하나씩 부드럽게 나타남 */
+  if ('IntersectionObserver' in window) {
+    document.documentElement.classList.add('rv-on');
+    const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }),
+                                        { root: pageEl, threshold: .12 });
+    pageEl.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = (i % 3) * 90 + 'ms'; io.observe(el); });
+  }
   function setView(v, instant) {
     if (v === view) { if (v === 'home') close(); return; }
     view = v;
     close();
+    if (v === 'about') pageEl.scrollTop = 0;
     if (instant) document.body.classList.add('noanim');
     document.body.classList.toggle('view-about', v === 'about');
     sceneEl.inert = v !== 'home'; pageEl.inert = v !== 'about';
