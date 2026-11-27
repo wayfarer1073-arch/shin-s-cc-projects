@@ -87,6 +87,9 @@
   .screen-vig { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1s var(--ease);
     background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 45%, rgba(0,0,0,.75) 100%); z-index: 2; }
   body.menu .screen-vig { opacity: 1; }
+  /* 영상과 같은 비네트를 화면(사진이 아니라 보이는 창) 기준으로: 영상 마지막 장면과 그대로 이어짐 */
+  .scene-vig { position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background: radial-gradient(ellipse 75% 70% at 50% 46%, rgba(0,0,0,0) 52%, rgba(0,0,0,.28) 78%, rgba(0,0,0,.62) 100%); }
   .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 7; }
 
   /* 마커: + 는 가로·세로 막대를 정중앙에 그려 상하좌우 균형을 맞춤 */
@@ -192,8 +195,8 @@
   .film-sticky { position: sticky; top: 0; height: calc(100svh - var(--nav)); overflow: hidden;
     background: #0a0c13 url(film/frames/d/0001.webp) center top / cover no-repeat; }
   .film-canvas { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: block; }
-  /* 비네트: 가장자리를 은은하게 어둡게. 끝(잠실 전경)에 가까워지면 player.js가 --vig를 0으로 내려 메인 사진과 이어지게 함 */
-  .film-vig { position: absolute; inset: 0; pointer-events: none; opacity: var(--vig, 1);
+  /* 비네트: 가장자리를 은은하게 어둡게. 메인 화면(.scene-vig)에도 같은 비네트가 있어 끝까지 유지 */
+  .film-vig { position: absolute; inset: 0; pointer-events: none;
     background: radial-gradient(ellipse 75% 70% at 50% 46%, rgba(0,0,0,0) 52%, rgba(0,0,0,.28) 78%, rgba(0,0,0,.62) 100%); }
   .film-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(5,6,12,0) 55%, rgba(5,6,12,.55) 100%); }
   .film-cap { position: absolute; left: var(--gut); right: var(--gut); bottom: clamp(56px, 12vh, 120px); max-width: 760px;
@@ -326,6 +329,7 @@
         </div>
         <!-- 마커는 JS가 PARTNERS 목록으로 생성 -->
       </div>
+      <div class="scene-vig"></div>
       <div class="screen-vig"></div>
       <div class="flash" id="flash"></div>
       <p class="hint"><span class="d">+ 를 누르면 파트너사를 확인할 수 있습니다</span><span class="m">좌우로 밀어 + 를 누르면 파트너사를 볼 수 있습니다</span></p>
