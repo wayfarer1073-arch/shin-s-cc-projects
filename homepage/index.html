@@ -209,9 +209,15 @@
   .lines-2 { white-space: normal; }
   #range .panel { --p-h: 300px; }
   #people .panel { --p-h: 300px; }
+  /* 카드 사진 칸은 설명 길이와 상관없이 같은 높이로 (키트 기본은 남는 공간만큼 늘어남) */
+  #range .card > .panel, #people .card > .panel { flex: 0 0 auto; height: var(--p-h); min-height: 0; }
   #range .panel img, #people .panel img, #channels .frame img, #about .frame img, #company .frame img, #people .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .field textarea { width: 100%; min-height: 144px; padding: 12px 14px; font: inherit; font-size: 16px; resize: vertical;
     border: 1px solid color-mix(in srgb, var(--p-ink) 22%, transparent); border-radius: var(--r-sm); background: var(--p-bg); color: var(--p-ink); }
+  /* 문의 칸을 늘리면 섹션도 같이 길어지도록 (키트는 1280px 이상에서 섹션 높이를 한 화면으로 고정) */
+  main > section#inquiry { height: auto; min-height: 100vh; min-height: 100svh; }
+  main > section#inquiry > .wrap { height: auto; }
+  #inquiry .field textarea { max-height: 60vh; }
   .rows .rows__value { text-align: right; }
   .team { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-6) var(--s-5); align-content: start; }
   .team h4 { margin: 0 0 var(--s-2); }
@@ -369,17 +375,17 @@
         <p>재구매로 이어질 상품만 고릅니다. 기준은 회사의 세 단어, “Study! Find! Develop!”입니다.</p>
       </div>
       <div class="grid">
-        <article class="card card--open span-4">
+        <article class="card card--open m-nolift span-4">
           <div class="panel"><img src="assets/images/stills/range-samples.webp" alt="원목 테이블 위의 잼·말린 과일·초콜릿 샘플" loading="lazy" data-source="client" data-subject="상품 샘플"></div>
           <h3>트렌드에 맞춘 상품군</h3>
           <p>소비자의 수요와 시즌 트렌드에 맞춰 라인업을 꾸립니다.</p>
         </article>
-        <article class="card card--open span-4">
+        <article class="card card--open m-nolift span-4">
           <div class="panel"><img src="assets/images/stills/range-cocoa.webp" alt="코코아 가루와 소금 결정이 덮인 초콜릿 표면 근접 사진" loading="lazy" data-source="client" data-subject="초콜릿 표면"></div>
           <h3>원재료와 맛으로 거른 상품</h3>
           <p>재구매는 원재료와 맛에서 나온다고 봅니다. 검증된 상품만 유통합니다.</p>
         </article>
-        <article class="card card--open span-4">
+        <article class="card card--open m-nolift span-4">
           <div class="panel"><img src="assets/images/stills/range-plate.webp" alt="흰 접시 위의 코코아 초콜릿 한 조각" loading="lazy" data-source="client" data-subject="초콜릿"></div>
           <h3>국내에 없던 글로벌 신상품</h3>
           <p>국내에 아직 없는 해외 상품을 꾸준히 찾아 들여옵니다.</p>
@@ -443,17 +449,17 @@
         <p>회사가 지키는 일관성, 신뢰, 열정을 함께 일할 사람에게도 바랍니다.</p>
       </div>
       <div class="grid">
-        <article class="card card--open span-4">
+        <article class="card card--open m-nolift span-4">
           <div class="panel"><img src="assets/images/stills/people-dieline.webp" alt="여러 나라의 샘플이 놓인 바이어 테이블 가운데의 초콜릿 한 조각" loading="lazy" data-source="client" data-subject="바이어 테이블"></div>
           <h3>일관성을 지키는 사람</h3>
           <p>바쁜 날에도 검수와 납품의 기준을 낮추지 않습니다.</p>
         </article>
-        <article class="card card--open span-4">
+        <article class="card card--open m-nolift span-4">
           <div class="panel"><img src="assets/images/stills/people-table.webp" alt="같은 상자의 팔레트가 정돈된 물류센터" loading="lazy" data-source="client" data-subject="물류센터"></div>
           <h3>신뢰를 쌓는 사람</h3>
           <p>약속한 물량과 일정을 지키고, 문제는 먼저 알립니다.</p>
         </article>
-        <article class="card card--open span-4">
+        <article class="card card--open m-nolift span-4">
           <div class="panel"><img src="assets/images/stills/people-desk.webp" alt="샘플 초콜릿과 패키지 전개도가 함께 놓인 기획 책상" loading="lazy" data-source="client" data-subject="기획 책상"></div>
           <h3>식품에 열정이 있는 사람</h3>
           <p>새 맛을 찾아다니며 공부하고, 찾고, 새로 만듭니다.</p>
@@ -479,6 +485,8 @@
           <div class="field"><label for="f-email">이메일</label>
             <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
             <p class="field__error" id="f-email-err" hidden>name@company.com처럼 @가 들어간 이메일 주소를 적어 주세요.</p></div>
+          <div class="field"><label for="f-site">홈페이지 주소 <span class="field__opt">(선택)</span></label>
+            <input id="f-site" name="website" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="www.company.com"></div>
           <div class="field field--full"><label for="f-msg">문의 내용</label>
             <textarea id="f-msg" name="message" rows="5" autocomplete="off" required aria-describedby="f-msg-err"></textarea>
             <p class="field__error" id="f-msg-err" hidden>어떤 상품이나 채널에 관한 문의인지 적어 주세요.</p></div>
