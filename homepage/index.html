@@ -158,6 +158,22 @@
   .edit-panel pre { margin: 8px 0; font: 12px/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
   .edit-panel button { padding: 6px 10px; margin-right: 6px; }
 
+  /* ── TOP 버튼: 영상과 지도 화면을 지나면 오른쪽 아래에 떠서 따라옴 ── */
+  .to-top { position: fixed; right: clamp(16px, 2.4vw, 32px); bottom: clamp(16px, 2.4vw, 32px); z-index: 6;
+    width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+    display: grid; place-content: center; justify-items: center; gap: 1px;
+    background: var(--p-action); color: #fff; box-shadow: 0 10px 28px -10px rgba(0,0,50,.45);
+    font: 600 11px/1 var(--font-body, sans-serif); letter-spacing: .08em;
+    opacity: 0; visibility: hidden; transform: translateY(12px);
+    transition: opacity .35s var(--ease), transform .35s var(--ease), visibility 0s linear .35s, background-color .2s; }
+  .to-top svg { width: 16px; height: 16px; }
+  .to-top.show { opacity: 1; visibility: visible; transform: none; transition: opacity .35s var(--ease), transform .35s var(--ease), background-color .2s; }
+  .to-top.show:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--p-action) 82%, #fff); }
+  .to-top.show:active { transform: translateY(0) scale(.96); }
+  .to-top:focus-visible { outline: 2px solid var(--p-action); outline-offset: 3px; }
+  body.film-on .to-top, body.edit .to-top { display: none; }
+  @media (max-width: 639px) { .to-top { width: 48px; height: 48px; } }
+
   @media (max-width: 639px) {
     .hint { left: 0; right: 0; top: auto; bottom: 22px; text-align: center; }
     .hint .d { display: none; } .hint .m { display: inline; }
@@ -547,6 +563,28 @@
     </div>
   </div>
 </section>
+
+<button class="to-top" id="toTop" type="button" aria-label="맨 위로">
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10 8 5.5 12.5 10"/></svg>
+  <span aria-hidden="true">TOP</span>
+</button>
+<script>
+  /* TOP 버튼: 지도 화면(히어로)을 다 지나면 보이고, 누르면 맨 위로 */
+  (() => {
+    const btn = document.getElementById('toTop'), hero = document.querySelector('.hero--map');
+    const update = () => {
+      const past = hero ? hero.offsetTop + hero.offsetHeight * 0.9 : innerHeight;
+      btn.classList.toggle('show', scrollY > past && !document.body.classList.contains('film-on'));
+    };
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    update();
+    btn.addEventListener('click', () => {
+      scrollTo({ top: 0, behavior: 'smooth' });
+      document.querySelector('header a, header button')?.focus({ preventScroll: true });
+    });
+  })();
+</script>
 
 <aside class="edit-panel" id="editPanel" aria-label="마커 위치 편집">
   <b>마커 위치 편집</b>
