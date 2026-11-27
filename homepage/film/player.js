@@ -13,6 +13,7 @@ const film = $('film'), canvas = $('filmCanvas'), stage = $('stage'), scene = $(
 const ctx = canvas.getContext('2d');
 const caps = [...document.querySelectorAll('.film-cap')];
 const bar = $('filmBar');
+const sticky = film.querySelector('.film-sticky');
 
 const params = new URLSearchParams(location.search);
 const storage = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
@@ -96,6 +97,13 @@ function draw() {
   const id = chapterAt(index + 1, manifest.chapters);
   if (id !== capId) { capId = id; caps.forEach(c => c.classList.toggle('on', c.dataset.ch === id)); }
   bar.style.transform = `scaleX(${p})`;
+  // 비네트: 마지막 장(잠실 전경)에 들어서면 서서히 걷어 메인 사진과 같은 화면으로 끝나게
+  const city = manifest.chapters.find(c => c.id === 'city');
+  if (city) {
+    const from = (city.start - 1) / (manifest.count - 1), to = 0.97;
+    const t = Math.min(1, Math.max(0, (vp - from) / (to - from)));
+    sticky.style.setProperty('--vig', (1 - t * t * (3 - 2 * t)).toFixed(3));
+  }
   body.classList.toggle('film-started', p > 0.01);
   if (active && p >= END_AT) finish();
 }

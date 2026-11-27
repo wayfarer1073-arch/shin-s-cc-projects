@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>엠에이치 글로비즈: 대형마트·온라인몰에 식품을 공급하는 잠실의 유통사</title>
+<title>엠에이치글로비즈: 대형마트·온라인몰에 식품을 공급하는 잠실의 유통사</title>
 <meta name="description" content="해외와 국내에서 찾은 과자·초콜릿·베이커리 상품을 패키지와 구성까지 다시 기획해 롯데마트, 홈플러스, 쿠팡, 컬리 등 15개 유통 채널에 공급합니다.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="엠에이치 글로비즈: 잠실의 식품 소싱·유통 회사">
+<meta property="og:title" content="엠에이치글로비즈: 잠실의 식품 소싱·유통 회사">
 <meta property="og:description" content="상품 발굴부터 패키지·시즌 기획, 온·오프라인 15개 채널 공급까지 한 팀이 맡습니다.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -176,8 +176,11 @@
   .film-sticky { position: sticky; top: 0; height: calc(100svh - var(--nav)); overflow: hidden;
     background: #0a0c13 url(film/frames/d/0001.webp) center top / cover no-repeat; }
   .film-canvas { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: block; }
+  /* 비네트: 가장자리를 은은하게 어둡게. 끝(잠실 전경)에 가까워지면 player.js가 --vig를 0으로 내려 메인 사진과 이어지게 함 */
+  .film-vig { position: absolute; inset: 0; pointer-events: none; opacity: var(--vig, 1);
+    background: radial-gradient(ellipse 75% 70% at 50% 46%, rgba(0,0,0,0) 52%, rgba(0,0,0,.28) 78%, rgba(0,0,0,.62) 100%); }
   .film-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(5,6,12,0) 55%, rgba(5,6,12,.55) 100%); }
-  .film-cap { position: absolute; left: var(--gut); bottom: clamp(56px, 12vh, 120px); max-width: min(560px, 80vw);
+  .film-cap { position: absolute; left: var(--gut); right: var(--gut); bottom: clamp(56px, 12vh, 120px); max-width: 760px;
     color: #fff; opacity: 0; transform: translateY(10px); transition: opacity .9s var(--ease), transform .9s var(--ease);
     pointer-events: none; text-shadow: 0 1px 18px rgba(0,0,0,.35); word-break: keep-all; }
   .film-cap.on { opacity: 1; transform: none; }
@@ -224,6 +227,14 @@
   #services.is-live .mo-ph__stage > .mo-ph__pic { clip-path: none;
     -webkit-mask-image: linear-gradient(to top, #000 calc(100% - var(--mo-c, 0%) * 1.25), transparent calc(125% - var(--mo-c, 0%) * 1.25));
             mask-image: linear-gradient(to top, #000 calc(100% - var(--mo-c, 0%) * 1.25), transparent calc(125% - var(--mo-c, 0%) * 1.25)); }
+  /* 사업 영역: 흰 상자 대신 사진 아래쪽에 투명→검정 그라데이션을 깔고 흰 글씨로 (영상 자막과 같은 느낌) */
+  #services.is-live .mo-ph__stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 58%; z-index: 1; pointer-events: none;
+    background: linear-gradient(to top, rgba(5, 6, 12, .78) 0%, rgba(5, 6, 12, .45) 45%, rgba(5, 6, 12, 0) 100%); }
+  #services.is-live .mo-ph__panel { z-index: 2; left: var(--s-7); bottom: var(--s-7); width: min(560px, calc(100% - 2 * var(--s-7)));
+    padding: 0; background: none; border-radius: 0; color: #fff; }
+  #services.is-live .mo-ph__count { color: rgba(255, 255, 255, .72); }
+  #services.is-live .mo-ph__ch h3, #services.is-live .mo-ph__ch p { color: #fff; }
+  @media (max-width: 639px) { #services.is-live .mo-ph__panel { left: var(--s-5); right: var(--s-5); bottom: var(--s-5); width: auto; padding: 0; } }
   /* 사업 영역(photo-chapters)이 멈춰 있을 때(모션 줄이기) 네 장이 한 화면에 들어오도록 사진 높이만 조정 */
   @media (min-width: 640px) and (max-width: 1279px) { #services:not(.is-live) .mo-ph__pic > img { max-height: 32svh; } }
   @media (max-width: 639px) { main > #services:not(.is-live) { min-height: 200lvh; } }
@@ -252,7 +263,7 @@
 <header class="nav nav--split">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">본문으로 건너뛰기</a>
-    <a class="nav__logo" href="#top" aria-label="엠에이치 글로비즈 처음으로"><img src="assets/images/logo.jpg" alt="MHGLOBIZ" width="200" height="45"></a>
+    <a class="nav__logo" href="#top" aria-label="엠에이치글로비즈 처음으로"><img src="assets/images/logo.jpg" alt="MHGLOBIZ" width="200" height="45"></a>
     <nav class="nav__links" aria-label="주요 메뉴">
       <div class="nav__item"><a class="nav__link" href="#about">회사소개</a></div>
       <div class="nav__item">
@@ -295,10 +306,10 @@
       </div>
       <div class="screen-vig"></div>
       <div class="flash" id="flash"></div>
-      <p class="hint"><span class="d">+ 를 누르면 공급 채널이 열립니다</span><span class="m">좌우로 밀어 + 를 눌러 보세요</span></p>
+      <p class="hint"><span class="d">+ 를 누르면 파트너사를 확인할 수 있습니다</span><span class="m">좌우로 밀어 + 를 누르면 파트너사를 볼 수 있습니다</span></p>
     </div>
     <!-- 고객 요청으로 지도 위 소개 패널은 두지 않음: 제목은 화면 낭독기·검색용으로만 -->
-    <h1 class="sr-only" id="hero-h">잠실의 식품 소싱·유통 회사 엠에이치 글로비즈</h1>
+    <h1 class="sr-only" id="hero-h">잠실의 식품 소싱·유통 회사 엠에이치글로비즈</h1>
   </section>
 
   <!-- photo-chapters: 하는 일 네 가지, 한 장에 사진 한 장 (영상에 쓰지 않은 컷) -->
@@ -381,7 +392,7 @@
   <section class="section statement" id="belief" data-moment="word-highlight" aria-label="회사의 생각">
     <div class="wrap">
       <p class="t-label">회사소개서 중에서</p>
-      <p class="mo-wh__text">엠에이치 글로비즈에게 식품은 사람과 사람을 연결하고 <strong>정을 나누는</strong> 매개체입니다. 일관성과 신뢰, 식품에 대한 열정을 기준으로 상품을 고르고 파트너와 오래 일합니다.</p>
+      <p class="mo-wh__text">엠에이치글로비즈에게 식품은 사람과 사람을 연결하고 <strong>정을 나누는</strong> 매개체입니다. 일관성과 신뢰, 식품에 대한 열정을 기준으로 상품을 고르고 파트너와 오래 일합니다.</p>
     </div>
   </section>
 
@@ -428,7 +439,7 @@
   <section class="section ground-surface" id="people" style="--hm: 2" aria-labelledby="people-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="people-h">엠에이치 글로비즈의 인재상</h2>
+        <h2 id="people-h">엠에이치글로비즈의 인재상</h2>
         <p>회사가 지키는 일관성, 신뢰, 열정을 함께 일할 사람에게도 바랍니다.</p>
       </div>
       <div class="grid">
@@ -488,47 +499,40 @@
   </section>
 </main>
 
-<footer class="footer closing footer--visit" id="contact" aria-labelledby="close-h">
+<footer class="footer footer--visit" id="contact" aria-label="회사 정보">
   <div class="wrap">
-    <!-- close: 고객 요청으로 사진 패널을 뺀 close-type (제목, 한 줄, 큰 버튼) -->
-    <div class="closing__cta close--type">
-      <div class="section-head">
-        <h2 id="close-h">거래 문의하기</h2>
-        <p>공급과 입점 제안은 위 양식으로 받습니다. 담당자가 이메일로 답합니다.</p>
-      </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="#inquiry">거래 문의하기<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-    </div>
     <div class="closing__links">
       <div class="grid">
         <div class="span-7 stack-4">
-          <address class="footer__address">서울 송파구 잠실</address>
-          <p><a class="link" href="https://www.openstreetmap.org/search?query=%EC%9E%A0%EC%8B%A4%20%EC%86%A1%ED%8C%8C%EA%B5%AC%20%EC%84%9C%EC%9A%B8">주변 지도 보기</a></p>
+          <address class="footer__address">서울특별시 송파구 송파대로 201<br>송파테라타워 B동</address>
+          <p><a class="link" href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C%20%EC%86%A1%ED%8C%8C%EA%B5%AC%20%EC%86%A1%ED%8C%8C%EB%8C%80%EB%A1%9C%20201" target="_blank" rel="noopener">네이버 지도에서 보기</a></p>
         </div>
         <div class="span-5 start-8 stack-4">
-          <h3>엠에이치 글로비즈</h3>
+          <h3>엠에이치글로비즈</h3>
           <p class="footer__lede">해외·국내 식품을 발굴하고 기획해 온·오프라인 15개 채널에 공급하는 회사입니다.</p>
         </div>
       </div>
       <div class="footer__legal">
-        <span>&copy; 2026 엠에이치 글로비즈</span>
+        <span>&copy; 2026 엠에이치글로비즈</span>
       </div>
     </div>
   </div>
 </footer>
 
 <!-- 스크롤 브랜드 필름: 스크롤하면 진행되고, 끝에 닿으면 지도 히어로로 이어짐 -->
-<section class="film" id="film" tabindex="-1" aria-label="엠에이치 글로비즈 브랜드 필름">
+<section class="film" id="film" tabindex="-1" aria-label="엠에이치글로비즈 브랜드 필름">
   <div class="film-track">
     <div class="film-sticky">
       <canvas class="film-canvas" id="filmCanvas" role="img"
               aria-label="초콜릿 한 조각이 발견되고, 포장되고, 물류센터를 거쳐 한 가족의 식탁에 닿은 뒤 잠실의 도시 전경으로 이어지는 영상"></canvas>
+      <div class="film-vig"></div>
       <div class="film-shade"></div>
-      <div class="film-cap" data-ch="discover"><span class="no">01 발견</span><p>세계 곳곳에서, 아직 알려지지 않은 맛을 찾습니다.</p></div>
-      <div class="film-cap" data-ch="value"><span class="no">02 기획</span><p>찾아낸 맛에 새로운 패키지를 입힙니다.</p></div>
-      <div class="film-cap" data-ch="curate"><span class="no">03 구성</span><p>계절과 행사에 맞춰 다시 구성합니다.</p></div>
-      <div class="film-cap" data-ch="expand"><span class="no">04 공급</span><p>마트의 매대부터 새벽 문 앞까지.</p></div>
-      <div class="film-cap" data-ch="daily"><span class="no">05 식탁</span><p>그리고 누군가의 식탁에 닿습니다.</p></div>
-      <div class="film-cap" data-ch="city"><span class="no">06 잠실</span><p>대한민국 유통의 중심에서 비상하다.</p></div>
+      <div class="film-cap" data-ch="discover"><span class="no">01 발견</span><p>십수 년 경력의 머천다이저가 직접,<br>아직 알려지지 않은 맛을 찾아 떠납니다.</p></div>
+      <div class="film-cap" data-ch="value"><span class="no">02 기획</span><p>좋은 제품에,<br>한 스푼의 매력을 더합니다.</p></div>
+      <div class="film-cap" data-ch="curate"><span class="no">03 구성</span><p>빠르게 바뀌는 시즌과 트렌드,<br>그럼에도 고객의 니즈를 놓치지 않습니다.</p></div>
+      <div class="film-cap" data-ch="expand"><span class="no">04 공급</span><p>마트의 매대부터 새벽 문 앞까지,<br>B2B, B2C의 다양한 현장을 아우릅니다.</p></div>
+      <div class="film-cap" data-ch="daily"><span class="no">05 식탁</span><p>모든 이의 식탁에 행복을,<br>그것이 우리의 목표입니다.</p></div>
+      <div class="film-cap" data-ch="city"><span class="no">06 비상</span><p>대한민국 유통의 중심 잠실에서,<br>엠에이치글로비즈는 오늘도 도약합니다.</p></div>
       <div class="film-cue">스크롤</div>
       <button class="film-skip" id="filmSkip" type="button">영상 건너뛰기</button>
       <div class="film-bar" id="filmBar"></div>
@@ -598,7 +602,7 @@
     m.type = 'button';
     m.className = 'marker'; m.dataset.id = p.id; m.style.left = p.x + '%'; m.style.top = p.y + '%';
     m.style.setProperty('--i', i);
-    m.setAttribute('aria-label', p.name + ' 채널 보기');
+    m.setAttribute('aria-label', p.name + ' 파트너사 보기');
     m.innerHTML = '<span class="plus"></span><span class="tip">' + p.name + '</span><span class="coord"></span>';
     m.addEventListener('click', e => { e.stopPropagation(); if (!EDIT) toggle(p.id); });
     stage.appendChild(m);
@@ -732,6 +736,19 @@
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   addEventListener('scroll', () => { if (current && scrollY > 40) close(); }, { passive: true });   // 아래로 내려가면 팝업을 닫음
   addEventListener('resize', () => { if (current) open(current, true); else setShift(shift); });
+  /* 지도 안내 문구의 오른쪽 끝을 헤더 맨 오른쪽 버튼에 맞춤: 메뉴(☰) 버튼이 보이면 그 버튼, 아니면 '거래 문의하기'
+     (휴대폰은 CSS가 아래 가운데로) */
+  const hintEl = document.querySelector('.hint'), navBtn = document.querySelector('.nav__actions .btn'),
+        navToggle = document.querySelector('.nav__toggle');
+  function alignHint() {
+    if (!hintEl || !navBtn) return;
+    if (innerWidth < 640) { hintEl.style.right = ''; return; }
+    const toggleShown = navToggle && navToggle.offsetWidth > 0 && getComputedStyle(navToggle).display !== 'none';
+    const r = (toggleShown ? navToggle : navBtn).getBoundingClientRect().right;
+    hintEl.style.right = Math.max(0, Math.round(document.documentElement.clientWidth - r)) + 'px';
+  }
+  alignHint(); addEventListener('resize', alignHint);
+  if (document.fonts) document.fonts.ready.then(alignHint);
   /* 영상이 도는 동안 메뉴·버튼을 누르면 영상을 끝내고 그 자리로 이동 */
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]');
