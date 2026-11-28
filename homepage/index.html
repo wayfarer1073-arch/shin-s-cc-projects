@@ -207,7 +207,7 @@
   .film-cap p { margin: 0; font-size: clamp(20px, 2.1vw, 28px); line-height: 1.5; font-weight: 400; }
   .film-cap small { display: block; margin-top: 14px; font-size: 13px; line-height: 1.7; opacity: .75; }
   /* ── 오프닝: 처음 열 때 한 번. 로고와 진행 막대 → 카피가 한 글자씩 떠오름 → 남색 막이 위로 걷히며 영상 ── */
-  .intro { display: none; position: fixed; inset: 0; z-index: 100; background: #000032; color: #fff; overflow: hidden;
+  .intro { display: none; position: fixed; inset: 0; z-index: 100; background: #000028; color: #fff; overflow: hidden;
     clip-path: inset(0 0 0 0); transition: clip-path 1.15s cubic-bezier(.7, 0, .2, 1) .12s; cursor: default; }
   body.film-on .intro { display: block; }
   .intro.is-out { clip-path: inset(0 0 100% 0); pointer-events: none; }
@@ -227,11 +227,7 @@
   .intro__copy .c > span { display: inline-block; transform: translateY(110%); transition: transform .95s cubic-bezier(.2, .8, .2, 1); transition-delay: var(--d, 0s); }
   .intro.is-copy .intro__copy .c > span, .intro.is-out .intro__copy .c > span { transform: none; }
   .intro.is-out .intro__copy { transform: translateY(calc(-50% - 90px)); opacity: 0; }
-  .intro__skip { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); margin: 0; font-size: 12px; letter-spacing: .12em;
-    color: rgba(255,255,255,.45); opacity: 0; animation: introSkip .8s var(--ease) 1.2s forwards; }
-  .intro.is-out .intro__skip { opacity: 0; animation: none; transition: opacity .3s; }
   @keyframes introIn { from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)); } to { opacity: 1; transform: translate(-50%, -50%); } }
-  @keyframes introSkip { from { opacity: 0; } to { opacity: 1; } }
 
   .film-cue { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px;
     font-size: 13px; font-weight: 500; color: rgba(255,255,255,.8); transition: opacity .6s; pointer-events: none; }
@@ -311,8 +307,7 @@
     <img class="intro__logo" src="assets/images/logo-white.png" width="200" height="45" alt="">
     <div class="intro__bar"><i id="introBar"></i></div>
   </div>
-  <p class="intro__copy"><span class="intro__l1" data-split>대한민국 유통의 중심에서</span><span class="intro__l2" data-split>날아오르다</span></p>
-  <p class="intro__skip">누르면 건너뜁니다</p>
+  <p class="intro__copy"><span class="intro__l1" data-split>대한민국 유통의 중심에서,</span><span class="intro__l2" data-split>날아오르다.</span></p>
 </div>
 <script>
   /* 오프닝 순서: 로딩(영상 앞부분을 실제로 받는 만큼 막대가 참) → 카피 → 막이 위로 걷힘 */
@@ -332,8 +327,8 @@
     var bar = document.getElementById('introBar'), t0 = performance.now(), progress = 0, phase = 'load', timers = [], fontOk = false;
     // 명조 글꼴이 오기 전에 카피가 뜨면 고딕으로 보였다가 바뀌므로, 글꼴을 받은 뒤에 카피로 넘어감
     (document.fonts && document.fonts.load ? Promise.all([
-      document.fonts.load('500 80px "Noto Serif KR"', '날아오르다'),
-      document.fonts.load('400 30px "Noto Serif KR"', '대한민국 유통의 중심에서')
+      document.fonts.load('500 80px "Noto Serif KR"', '날아오르다.'),
+      document.fonts.load('400 30px "Noto Serif KR"', '대한민국 유통의 중심에서,')
     ]) : Promise.resolve()).then(function () { fontOk = true; check(); }, function () { fontOk = true; check(); });
     var MIN_LOAD = 1600, MAX_LOAD = 5000, COPY_HOLD = 2300;
     function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
