@@ -182,6 +182,13 @@
   .to-top.show:active { transform: translateY(0) scale(.96); }
   .to-top:focus-visible { outline: 2px solid var(--p-action); outline-offset: 3px; }
   body.film-on .to-top, body.edit .to-top { display: none; }
+
+  /* 푸터: 로고 색(#000032) 바탕에 흰 글씨 */
+  .footer--visit { background: var(--p-accent); color: #fff; border-top: 0;
+    --ink: #fff; --muted: rgba(255,255,255,.66); --line: rgba(255,255,255,.18); --action: #fff; }
+  .footer--visit .footer__legal { color: rgba(255,255,255,.66); }
+  .to-top.on-dark { background: #fff; color: var(--p-action); }
+  .to-top.on-dark.show:hover { background: color-mix(in srgb, #fff 86%, var(--p-action)); }
   @media (max-width: 639px) { .to-top { width: 48px; height: 48px; } }
 
   @media (max-width: 639px) {
@@ -664,9 +671,13 @@
   /* TOP 버튼: 지도 화면(히어로)을 다 지나면 보이고, 누르면 맨 위로 */
   (() => {
     const btn = document.getElementById('toTop'), hero = document.querySelector('.hero--map');
+    const footer = document.getElementById('contact');
     const update = () => {
       const past = hero ? hero.offsetTop + hero.offsetHeight * 0.9 : innerHeight;
       btn.classList.toggle('show', scrollY > past && !document.body.classList.contains('film-on'));
+      // 남색 푸터 위에 오면 흰 버튼으로(같은 남색이라 안 보이므로)
+      const b = btn.getBoundingClientRect();
+      btn.classList.toggle('on-dark', !!footer && footer.getBoundingClientRect().top < b.top + b.height / 2);
     };
     addEventListener('scroll', update, { passive: true });
     addEventListener('resize', update);
