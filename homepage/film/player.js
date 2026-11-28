@@ -1,11 +1,12 @@
 // 스크롤 브랜드 필름 재생기: #film 안을 스크롤하면 캔버스에 프레임을 그리고,
 // 끝에 닿으면 메인화면(잠실 사진 + 마커)으로 넘겨준다.
-import { frameAt, chapterAt, videoProgressAt, pickSet } from './film.js';
+import { frameAt, chapterAt, videoProgressAt, pickSet, loadOrder } from './film.js';
 
 const BASE = 'film/';
 const END_AT = 0.995;          // 이 진행도에 닿으면 메인화면으로 넘김
 const REENTER_AT = 0.965;      // 메인화면에서 위로 스크롤하면 이 지점부터 영상으로 돌아옴
-const PARALLEL = 6;            // 동시에 불러오는 프레임 수
+const PARALLEL = 8;            // 동시에 불러오는 프레임 수
+const HEAD = 48;               // 처음부터 차례로 받는 앞부분(약 2초 분량) — 오프닝이 끝나기 전에 받아 둠
 
 const body = document.body;
 const $ = id => document.getElementById(id);
@@ -31,19 +32,24 @@ async function loadManifest() {
   manifest = await res.json();
   return manifest;
 }
-function src(i) { return `${BASE}frames/${setKey}/${String(i + 1).padStart(4, '0')}.webp`; }
+// ?v=: 프레임을 다시 만들면 파일 이름은 같아도 새로 받도록 (서버가 프레임을 일주일 보관하게 해 둠)
+function src(i) { return `${BASE}frames/${setKey}/${String(i + 1).padStart(4, '0')}.webp?v=${manifest.v || 0}`; }
 function loadFrames() {
   if (loadingStarted) return; loadingStarted = true;
   const n = manifest.count;
   frames = new Array(n); ready = new Array(n).fill(false);
-  let next = 0;
+  const order = loadOrder(n, HEAD);
+  const head = Math.min(HEAD, n);
+  let next = 0, headDone = 0;
+  // 앞부분(HEAD장)을 받은 정도를 오프닝 화면의 진행 막대로 알림
+  const tick = i => { if (i < head) dispatchEvent(new CustomEvent('film:progress', { detail: ++headDone / head })); };
   const pump = () => {
     if (next >= n) return;
-    const i = next++;
+    const i = order[next++];
     const im = new Image();
     im.decoding = 'async';
-    im.onload = () => { ready[i] = true; if (active) schedule(); pump(); };
-    im.onerror = () => pump();
+    im.onload = () => { ready[i] = true; tick(i); if (active) schedule(); pump(); };
+    im.onerror = () => { tick(i); pump(); };
     im.src = src(i);
     frames[i] = im;
   };

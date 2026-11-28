@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { frameAt, chapterAt, buildTimeline, videoProgressAt, pickSet } from './film.js';
+import { frameAt, chapterAt, buildTimeline, videoProgressAt, pickSet, loadOrder } from './film.js';
 
 // frameAt: 0~1 진행도 → 정수 프레임 + 다음 프레임과 섞을 비율
 assert.deepEqual(frameAt(0, 400), { index: 0, mix: 0 });
@@ -57,6 +57,18 @@ assert.equal(chapterAt(0, ch), 'discover');
   assert.equal(pickSet(700, 1500, sets), 'd');    // 47% > 42% → 잘리면 안 되므로 PC 세트
   assert.equal(pickSet(1440, 1440, sets), 'd');   // PC
   assert.equal(pickSet(375, 1337, { d: { crop: 1 } }), 'd'); // 모바일 세트가 없으면 PC 세트
+}
+
+// loadOrder: 모든 프레임이 정확히 한 번씩, 앞부분은 차례대로, 그다음 8장 간격으로 전체를 먼저
+{
+  const o = loadOrder(874);
+  assert.equal(o.length, 874);
+  assert.equal(new Set(o).size, 874);
+  assert.deepEqual(o.slice(0, 48), Array.from({ length: 48 }, (_, i) => i));
+  assert.deepEqual(o.slice(48, 52), [48, 56, 64, 72]);
+  assert.ok(o.indexOf(872) < o.indexOf(49));       // 끝부분의 8장 간격 프레임이 앞쪽 빈칸보다 먼저
+  assert.deepEqual(loadOrder(5), [0, 1, 2, 3, 4]); // 짧으면 그냥 차례대로
+  assert.deepEqual(loadOrder(0), []);
 }
 
 console.log('film.test: all passed');

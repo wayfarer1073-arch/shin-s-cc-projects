@@ -1,0 +1,40 @@
+# 엠에이치글로비즈 홈페이지(정적 사이트) Render 배포 설정.
+#
+# 저장소 맨 위의 render.yaml은 "오픈마켓 주문 취합 앱"(유료 서버)용이라, 홈페이지는
+# 이 파일을 따로 쓴다. 둘을 한 파일에 합치면 홈페이지를 배포할 때 주문 앱 설정까지
+# 함께 동기화되므로 일부러 분리했다.
+#
+# 처음 한 번만:
+#   Render 대시보드 → New + → Blueprint → 이 GitHub 저장소 연결
+#   → Branch: work/fresh-start, Blueprint Path: homepage/render.yaml → Apply
+# 그 뒤로는 work/fresh-start에 푸시할 때마다(homepage/ 안이 바뀐 경우만) 자동으로 다시 배포된다.
+#
+# 정적 사이트라 서버 비용은 없지만 전송량(대역폭)은 요금제 한도가 있다. 첫 방문마다
+# 영상 프레임을 PC 약 90MB / 모바일 약 30MB 받으므로, 방문이 많아지면 Render의
+# 대역폭 사용량을 확인할 것.
+services:
+  - type: web
+    name: mhglobiz-homepage
+    runtime: static
+    branch: work/fresh-start
+    buildCommand: node homepage/scripts/check-deploy.mjs
+    staticPublishPath: ./homepage
+    pullRequestPreviewsEnabled: false
+    buildFilter:
+      paths:
+        - homepage/**
+    headers:
+      # 영상 프레임·사진은 자주 안 바뀌므로 브라우저에 일주일 보관(재방문 시 다시 받지 않음)
+      - path: /film/frames/*
+        name: Cache-Control
+        value: public, max-age=604800
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=86400
+      # 프레임 목록은 프레임을 다시 만들면 바로 반영되도록 매번 확인
+      - path: /film/manifest.json
+        name: Cache-Control
+        value: no-cache
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff

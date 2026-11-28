@@ -45,3 +45,16 @@ export function videoProgressAt(scroll, stops) {
   const span = stops[hi] - stops[lo] || 1;
   return (lo + (s - stops[lo]) / span) / n;
 }
+
+/**
+ * 프레임을 불러올 순서(0부터 세는 번호, 모두 한 번씩).
+ * 앞의 head장은 차례대로, 그다음 8장마다 한 장씩 영상 전체를 듬성듬성 채운 뒤 4·2·1장 간격으로 메운다.
+ * 빨리 스크롤해도 가까운 장면이 늘 먼저 와 있도록.
+ */
+export function loadOrder(n, head = 48) {
+  const seen = new Uint8Array(Math.max(0, n)), out = [];
+  const add = i => { if (i < n && !seen[i]) { seen[i] = 1; out.push(i); } };
+  for (let i = 0; i < Math.min(head, n); i++) add(i);
+  for (const step of [8, 4, 2, 1]) for (let i = 0; i < n; i += step) add(i);
+  return out;
+}
