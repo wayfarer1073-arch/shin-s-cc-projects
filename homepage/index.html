@@ -81,6 +81,10 @@
   .stage.panning { transition: none; }
   .photo { position: absolute; inset: 0; overflow: hidden; }
   .photo img { width: 100%; height: 100%; display: block; -webkit-user-drag: none; transition: filter 1s var(--ease); }
+  /* 시점 이동 캔버스(assets/hero-parallax.js): 사진과 같은 자리에 겹쳐 그림. 파트너 화면에서는 블러가 걸린 원래 사진을 보여 줌 */
+  .photo__gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; transition: opacity .35s var(--ease); }
+  .photo__gl.on { opacity: 1; }
+  body.menu .photo__gl { opacity: 0; transition-duration: .15s; }
   .layer { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1s var(--ease); }
   .tint { background: #4a5f94; mix-blend-mode: color; }
   .vig { background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 38%, rgba(0,0,0,.88) 100%); }
@@ -369,7 +373,6 @@
 
 <header class="nav nav--split">
   <div class="wrap nav__bar">
-    <a class="skip-link" href="#top">본문으로 건너뛰기</a>
     <a class="nav__logo" href="#top" aria-label="엠에이치글로비즈 처음으로"><img src="assets/images/logo.jpg" alt="MHGLOBIZ" width="200" height="45"></a>
     <nav class="nav__links" aria-label="주요 메뉴">
       <div class="nav__item"><a class="nav__link" href="#about">회사소개</a></div>
@@ -665,9 +668,10 @@
     addEventListener('scroll', update, { passive: true });
     addEventListener('resize', update);
     update();
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', e => {
       scrollTo({ top: 0, behavior: 'smooth' });
-      document.querySelector('header a, header button')?.focus({ preventScroll: true });
+      // 키보드로 눌렀을 때만 포커스를 맨 위(로고)로 옮김 — 마우스로 누르면 포커스 표시가 뜨지 않도록
+      if (e.detail === 0) document.querySelector('.nav__logo')?.focus({ preventScroll: true });
     });
   })();
 </script>
@@ -891,5 +895,6 @@
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="film/player.js"></script>
+<script type="module" src="assets/hero-parallax.js"></script>
 </body>
 </html>
