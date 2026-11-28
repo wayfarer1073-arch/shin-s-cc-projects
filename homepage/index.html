@@ -191,6 +191,28 @@
   .to-top.on-dark.show:hover { background: color-mix(in srgb, #fff 86%, var(--p-action)); }
   @media (max-width: 639px) { .to-top { width: 48px; height: 48px; } }
 
+  /* 파트너사 로고 띠: 화면 폭 전체, 양 끝은 흐리게. 줄마다 로고 묶음을 이어 붙여 끊김 없이 흐름 */
+  main > section#channels { display: flex; flex-direction: column; justify-content: center; }
+  main > section#channels > .wrap { height: auto; flex: none; }
+  #channels .partners { display: grid; gap: clamp(20px, 2.6vw, 34px); margin-top: clamp(32px, 4vw, 56px); overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+  .pl-row { display: flex; align-items: center; width: max-content; margin: 0; padding: 0; list-style: none;
+    animation: pl-left var(--dur, 40s) linear infinite; will-change: transform; }
+  .pl-row[data-dir="r"] { animation-name: pl-right; }
+  .pl-row li { flex: none; display: flex; align-items: center; justify-content: center; height: 48px; margin-right: clamp(40px, 5vw, 76px); }
+  .pl-row img { display: block; max-width: none; }
+  .pl-text { font: 800 20px/1 var(--font-text); letter-spacing: -0.03em; color: #111; white-space: nowrap; }
+  .pl-mark { display: inline-flex; align-items: center; gap: 8px; }
+  .pl-mark .pl-text { font-size: 21px; }
+  @keyframes pl-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @keyframes pl-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+  @media (max-width: 639px) { .pl-row li { height: 40px; } }
+
+  /* 상단 메뉴: 지금 보고 있는 부분의 메뉴에 밑줄(마우스를 올렸을 때와 같은 밑줄이 그어진 채로 유지) */
+  .nav__link[aria-current="location"]::before { transform: scaleX(1); }
+  .nav.is-open .nav__link[aria-current="location"]::after { content: ""; position: absolute; left: 0; bottom: 10px; width: 24px; height: 2px; border-radius: 2px; background: currentColor; }
+
   @media (max-width: 639px) {
     .hint { left: 0; right: 0; top: auto; bottom: 22px; text-align: center; }
     .hint .d { display: none; } .hint .m { display: inline; }
@@ -386,17 +408,7 @@
     <a class="nav__logo" href="#top" aria-label="엠에이치글로비즈 처음으로"><img src="assets/images/logo.jpg" alt="MHGLOBIZ" width="200" height="45"></a>
     <nav class="nav__links" aria-label="주요 메뉴">
       <div class="nav__item"><a class="nav__link" href="#about">회사소개</a></div>
-      <div class="nav__item">
-        <a class="nav__link" href="#services">사업 <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <div class="nav__menu">
-          <div class="wrap grid">
-            <a class="menu-card span-3" href="#services"><div class="panel"><img class="frame__img" src="assets/images/stills/ch-sourcing.webp" alt="여러 나라의 식품 샘플이 놓인 바이어 테이블" loading="lazy"></div><span class="t-card">식품 발굴</span><span class="t-small muted">직접 맛보고 들여옵니다</span></a>
-            <a class="menu-card span-3" href="#services"><div class="panel"><img class="frame__img" src="assets/images/stills/ch-package.webp" alt="네이비와 크림색 패턴의 패키지 전개도" loading="lazy"></div><span class="t-card">패키지·PB 기획</span><span class="t-small muted">포장과 구성을 새로 짭니다</span></a>
-            <a class="menu-card span-3" href="#services"><div class="panel"><img class="frame__img" src="assets/images/stills/ch-season.webp" alt="계절 소품과 함께 놓인 열두 개의 선물 상자" loading="lazy"></div><span class="t-card">시즌·행사 구성</span><span class="t-small muted">명절과 행사에 맞춥니다</span></a>
-            <a class="menu-card span-3" href="#services"><div class="panel"><img class="frame__img" src="assets/images/stills/ch-distribution.webp" alt="팔레트와 분류 라인이 있는 물류센터" loading="lazy"></div><span class="t-card">온·오프라인 공급</span><span class="t-small muted">매장과 온라인에 보냅니다</span></a>
-          </div>
-        </div>
-      </div>
+      <div class="nav__item"><a class="nav__link" href="#services">사업</a></div>
       <div class="nav__item"><a class="nav__link" href="#channels">채널</a></div>
       <div class="nav__item"><a class="nav__link" href="#people">인재상</a></div>
     </nav>
@@ -462,24 +474,20 @@
     </div>
   </section>
 
-  <section class="section" id="channels" style="--hm: 2" aria-labelledby="channels-h">
+  <!-- 파트너사: 줄마다 같은 순서로 로고가 반복되며 흐름(줄 사이 방향 엇갈림: → ← → ← →). 로고 크기는 data-ar(가로÷세로)로 면적을 맞춤 -->
+  <section class="section" id="channels" aria-labelledby="channels-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="channels-h">공급하는 유통 채널 15곳</h2>
+        <h2 id="channels-h">폭넓은 파트너사</h2>
         <p>대형마트 매대부터 새벽배송과 선물하기까지, 판매 방식이 다른 채널에 맞춰 상품을 나눠 보냅니다.</p>
       </div>
-      <div class="grid grid--top fill">
-        <ul class="rows span-7">
-          <li><span class="rows__name">대형마트·창고형</span><span class="rows__value">롯데마트 · 롯데마트 맥스 · 홈플러스</span></li>
-          <li><span class="rows__name">슈퍼마켓</span><span class="rows__value">롯데슈퍼 · 홈플러스 익스프레스</span></li>
-          <li><span class="rows__name">빠른배송·프리미엄</span><span class="rows__value">쿠팡 로켓배송 · 마켓컬리 · SSG.COM · 롯데ON</span></li>
-          <li><span class="rows__name">선물·스토어</span><span class="rows__value">카카오톡 선물하기·쇼핑하기 · 네이버 스마트스토어</span></li>
-          <li><span class="rows__name">오픈마켓</span><span class="rows__value">11번가 · G마켓 · 옥션 · 오늘의집</span></li>
-        </ul>
-        <div class="frame frame--photo span-5 start-8" style="aspect-ratio: 1 / 1">
-          <img class="frame__img" src="assets/images/stills/channels-table.webp" alt="창가 식탁에서 패턴 상자의 초콜릿을 나누는 가족" loading="lazy" data-source="client" data-subject="소비자의 식탁">
-        </div>
-      </div>
+    </div>
+    <div class="partners">
+        <ul class="pl-row" data-dir="r" aria-label="파트너사 1"><li><img src="assets/partners/lottemart.svg" alt="롯데마트" data-ar="5.238" decoding="async"></li><li><img src="assets/partners/maxx.svg" alt="롯데마트 맥스" data-ar="1.491" decoding="async"></li><li><span class="pl-text">YK아울렛</span></li></ul>
+        <ul class="pl-row" data-dir="l" aria-label="파트너사 2"><li><img src="assets/partners/lottesuper.png" alt="롯데슈퍼" data-ar="4.812" decoding="async"></li><li><img src="assets/partners/homeplusexpress.svg" alt="홈플러스 익스프레스" data-ar="9.619" decoding="async"></li></ul>
+        <ul class="pl-row" data-dir="r" aria-label="파트너사 3"><li><img src="assets/partners/rocket.png" alt="쿠팡 로켓배송" data-ar="4.0" decoding="async"></li><li><img src="assets/partners/kurly.png" alt="마켓컬리" data-ar="1.741" decoding="async"></li><li><img src="assets/partners/lotteon.svg" alt="롯데ON" data-ar="4.508" decoding="async"></li></ul>
+        <ul class="pl-row" data-dir="l" aria-label="파트너사 4"><li><img src="assets/partners/kakaogift.svg" alt="카카오톡 선물하기" data-ar="6.572" decoding="async"></li><li><img src="assets/partners/talkdeal.png" alt="톡딜" data-ar="3.636" decoding="async"></li></ul>
+        <ul class="pl-row" data-dir="r" aria-label="파트너사 5"><li><img src="assets/partners/naver.svg" alt="네이버 스마트스토어" data-ar="5.211" decoding="async"></li><li><img src="assets/partners/coupang.svg" alt="쿠팡" data-ar="4.444" decoding="async"></li><li><img src="assets/partners/gmarket.svg" alt="G마켓" data-ar="3.808" decoding="async"></li><li><img src="assets/partners/auction.svg" alt="옥션" data-ar="6.478" decoding="async"></li><li><img src="assets/partners/11st.svg" alt="11번가" data-ar="2.33" decoding="async"></li><li><span class="pl-mark"><img src="assets/partners/ohou.png" alt="" data-ar="0.799" decoding="async"><span class="pl-text">오늘의집</span></span></li><li><img src="assets/partners/cafe24.svg" alt="카페24" data-ar="5.6" decoding="async"></li><li><img src="assets/partners/zigzag.png" alt="지그재그" data-ar="4.136" decoding="async"></li><li><img src="assets/partners/toss.png" alt="토스쇼핑" data-ar="3.292" decoding="async"></li><li><img src="assets/partners/alwayz.png" alt="올웨이즈" data-ar="4.79" decoding="async"></li></ul>
     </div>
   </section>
 
@@ -668,6 +676,56 @@
   <span aria-hidden="true">TOP</span>
 </button>
 <script>
+  /* 상단 메뉴 밑줄: 화면 위쪽 40% 지점에 걸친 부분이 메뉴(회사소개·사업·채널·인재상) 중 하나면 그 메뉴에 밑줄 */
+  (() => {
+    const links = [...document.querySelectorAll('.nav__links .nav__link[href^="#"]')]
+      .map(a => ({ a, s: document.querySelector(a.getAttribute('href')) })).filter(x => x.s);
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const line = innerHeight * 0.4;
+      const here = document.body.classList.contains('film-on') ? null
+        : links.find(({ s }) => { const r = s.getBoundingClientRect(); return r.top <= line && r.bottom > line; });
+      links.forEach(x => { if (x === here) x.a.setAttribute('aria-current', 'location'); else x.a.removeAttribute('aria-current'); });
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(update); };
+    addEventListener('scroll', kick, { passive: true });
+    addEventListener('resize', kick);
+    new MutationObserver(kick).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    update();
+  })();
+
+  /* 파트너사 로고 띠: 로고마다 가로세로 비율(data-ar)로 높이를 정해 눈에 보이는 면적을 맞추고,
+     줄의 로고 묶음을 화면보다 넓게 반복한 뒤 한 번 더 이어 붙여 -50%만큼 흘려 보냄(끊김 없는 반복) */
+  (() => {
+    const AREA = 3600, MIN_H = 20, MAX_H = 44, SPEED = 38;   // SPEED: 초당 px
+    const rows = [...document.querySelectorAll('.pl-row')];
+    const originals = rows.map(r => [...r.children]);
+    const size = img => {
+      const ar = parseFloat(img.dataset.ar) || 3;
+      const h = img.closest('.pl-mark') ? 30 : Math.max(MIN_H, Math.min(MAX_H, Math.sqrt(AREA / ar)));
+      img.style.height = h.toFixed(1) + 'px'; img.style.width = (h * ar).toFixed(1) + 'px';
+    };
+    const build = () => {
+      const scale = innerWidth < 640 ? 0.8 : 1;
+      rows.forEach((row, i) => {
+        row.replaceChildren(...originals[i]);
+        row.querySelectorAll('img').forEach(img => { size(img); if (scale !== 1) { img.style.height = parseFloat(img.style.height) * scale + 'px'; img.style.width = parseFloat(img.style.width) * scale + 'px'; } });
+        const unit = row.scrollWidth;
+        const reps = Math.max(1, Math.ceil((innerWidth * 1.1) / unit));
+        const set = [];
+        for (let k = 0; k < reps; k++) originals[i].forEach(li => set.push(k === 0 ? li : li.cloneNode(true)));
+        const copy = set.map(li => li.cloneNode(true));
+        copy.concat(set.slice(originals[i].length)).forEach(li => { li.setAttribute('aria-hidden', 'true'); li.querySelectorAll('img').forEach(im => im.alt = ''); });
+        row.replaceChildren(...set, ...copy);
+        row.style.setProperty('--dur', (row.scrollWidth / 2 / SPEED).toFixed(1) + 's');
+      });
+    };
+    build();
+    let t = 0, lastW = innerWidth;
+    addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(t); t = setTimeout(build, 200); });
+  })();
+
   /* TOP 버튼: 지도 화면(히어로)을 다 지나면 보이고, 누르면 맨 위로 */
   (() => {
     const btn = document.getElementById('toTop'), hero = document.querySelector('.hero--map');
