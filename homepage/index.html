@@ -227,7 +227,7 @@
     opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .5s var(--ease), visibility 0s linear .5s; }
   .film::-webkit-scrollbar { display: none; }
   body.film-on .film { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .5s var(--ease); }
-  .film-track { position: relative; height: 1100vh; }
+  .film-track { position: relative; height: 100%; }   /* 스크롤 대신 한 번의 동작마다 다음 장면까지 재생(film/player.js) */
   .film-sticky { position: sticky; top: 0; height: calc(100svh - var(--nav)); overflow: hidden;
     background: #0a0c13 url(film/frames/d/0001.webp) center top / cover no-repeat; }
   .film-canvas { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: block; }
@@ -518,7 +518,6 @@
   <!-- word-highlight: 회사소개서의 핵심 문장 한 줄 -->
   <section class="section statement" id="belief" data-moment="word-highlight" aria-label="회사의 생각">
     <div class="wrap">
-      <p class="t-label">회사소개서 중에서</p>
       <p class="mo-wh__text">엠에이치글로비즈에게 식품은 사람과 사람을 연결하고 <strong>정을 나누는</strong> 매개체입니다. 일관성과 신뢰, 식품에 대한 열정을 기준으로 상품을 고르고 파트너와 오래 일합니다.</p>
     </div>
   </section>

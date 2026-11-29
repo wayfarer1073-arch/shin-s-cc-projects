@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { frameAt, chapterAt, buildTimeline, videoProgressAt, pickSet, loadOrder } from './film.js';
+import { frameAt, chapterAt, buildTimeline, videoProgressAt, pickSet, loadOrder, chapterStops, keyStops, nextStop, easeTrapezoid, planPlay } from './film.js';
 
 // frameAt: 0~1 진행도 → 정수 프레임 + 다음 프레임과 섞을 비율
 assert.deepEqual(frameAt(0, 400), { index: 0, mix: 0 });
@@ -69,6 +69,57 @@ assert.equal(chapterAt(0, ch), 'discover');
   assert.ok(o.indexOf(872) < o.indexOf(49));       // 끝부분의 8장 간격 프레임이 앞쪽 빈칸보다 먼저
   assert.deepEqual(loadOrder(5), [0, 1, 2, 3, 4]); // 짧으면 그냥 차례대로
   assert.deepEqual(loadOrder(0), []);
+}
+
+// chapterStops: 장마다 끝 프레임(0부터)에서 멈춤 + 맨 앞 0, 마지막은 count-1
+{
+  const chs = [{ id: 'a', start: 1, end: 205 }, { id: 'b', start: 206, end: 325 }, { id: 'c', start: 326, end: 889 }];
+  assert.deepEqual(chapterStops(chs, 889), [0, 204, 324, 888]);
+  assert.deepEqual(chapterStops([{ id: 'a', start: 1, end: 999 }], 10), [0, 9]);   // 범위 밖 끝은 마지막 프레임으로
+}
+
+// keyStops: 구간 영상의 이음매(전환이 끝난 깨끗한 장면) 중 장마다 첫 번째에서 멈춤 + 0 + 마지막 프레임
+{
+  const chs = [{ id: 'discover', start: 1, end: 205 }, { id: 'value', start: 206, end: 325 }, { id: 'daily', start: 326, end: 817 }, { id: 'city', start: 818, end: 889 }];
+  assert.deepEqual(keyStops([144, 264, 624, 744, 888], chs, 889), [0, 144, 264, 624, 888]);   // 744는 daily 두 번째라 건너뜀
+  assert.deepEqual(keyStops([], chs, 889), [0, 888]);
+  assert.deepEqual(keyStops([144, 144, 2000], chs, 889), [0, 144, 888]);                      // 중복·범위 밖 정리
+}
+
+// nextStop: 지금 위치에서 방향(+1 아래 / -1 위)으로 다음 멈춤 지점, 없으면 null
+{
+  const st = [0, 204, 324, 888];
+  assert.equal(nextStop(st, 0, 1), 204);
+  assert.equal(nextStop(st, 204, 1), 324);      // 멈춤 지점 위에 있으면 그다음
+  assert.equal(nextStop(st, 204.3, 1), 324);    // 소수점 오차는 같은 지점으로 봄
+  assert.equal(nextStop(st, 250, 1), 324);      // 중간에서 시작해도 다음 지점
+  assert.equal(nextStop(st, 888, 1), null);     // 끝
+  assert.equal(nextStop(st, 324, -1), 204);
+  assert.equal(nextStop(st, 250, -1), 204);
+  assert.equal(nextStop(st, 0, -1), null);      // 처음
+}
+
+// easeTrapezoid: 천천히 출발 → 일정 속도 → 천천히 도착. 0→0, 1→1, 단조 증가, 양 끝 기울기 ≈ 0
+{
+  const a = 0.2, b = 0.3;
+  assert.equal(easeTrapezoid(0, a, b), 0);
+  assert.ok(Math.abs(easeTrapezoid(1, a, b) - 1) < 1e-9);
+  let prev = -1;
+  for (let t = 0; t <= 1.0001; t += 0.01) { const v = easeTrapezoid(Math.min(1, t), a, b); assert.ok(v >= prev - 1e-12); prev = v; }
+  assert.ok(easeTrapezoid(0.01, a, b) < 0.002);          // 출발이 부드러움
+  assert.ok(1 - easeTrapezoid(0.99, a, b) < 0.002);      // 도착이 부드러움
+  assert.equal(easeTrapezoid(-1, a, b), 0); assert.equal(easeTrapezoid(2, a, b), 1);
+}
+
+// planPlay: 프레임 수·fps·배속 → 걸리는 시간(ms)과 가감속 비율. 가운데 속도는 fps×배속
+{
+  const p = planPlay(120, 24, 1.25);                     // 120장 = 원본 5초 → 1.25배면 일정 구간 4초 + 가감속
+  assert.ok(p.ms > 4000 && p.ms < 5200, String(p.ms));
+  const vmax = 1 / (1 - p.a / 2 - p.b / 2);              // 가운데 속도(전체 평균 대비)
+  assert.ok(Math.abs(vmax * 120 / (p.ms / 1000) - 30) < 0.01);   // = 24 × 1.25 장/초
+  const short = planPlay(10, 24, 1.25);                  // 아주 짧아도 가감속 비율은 0.5를 넘지 않음
+  assert.ok(short.a + short.b <= 1 && short.a <= 0.5 && short.b <= 0.5);
+  assert.equal(planPlay(0, 24, 1.25).ms, 0);
 }
 
 console.log('film.test: all passed');
