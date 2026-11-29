@@ -835,6 +835,12 @@
     addEventListener('scroll', update, { passive: true });
     addEventListener('resize', update);
     update();
+    // 로고: 영상 첫 장면부터 다시(영상이 없으면 원래대로 맨 위로)
+    document.querySelector('.nav__logo')?.addEventListener('click', e => {
+      if (!window.mhFilm || !window.mhFilm.restart) return;
+      e.preventDefault();
+      window.mhFilm.restart();
+    });
     btn.addEventListener('click', e => {
       scrollTo({ top: 0, behavior: 'smooth' });
       // 키보드로 눌렀을 때만 포커스를 맨 위(로고)로 옮김 — 마우스로 누르면 포커스 표시가 뜨지 않도록

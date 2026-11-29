@@ -253,15 +253,45 @@ $('filmSkip').addEventListener('click', () => finish());
 // 페이지 맨 위(지도 히어로)에서 위로 스크롤(휠·손가락)하면 영상으로 돌아감
 const canReenter = () => !active && body.classList.contains('film-done') && window.scrollY < 4 &&
   !body.classList.contains('menu') && !params.has('edit');
-scene.addEventListener('wheel', e => { if (e.deltaY < -8 && canReenter()) enter('end'); }, { passive: true });
+// 메인화면에서 영상으로 처음 돌아갈 때만 문턱을 높임: 휠을 위로 '휙휙' 두 번 튕겨야 들어감.
+// 휙 한 번 = 끊김 없이(FLICK_GAP 안에) 이어진 위쪽 휠 신호가 합쳐서 FLICK_MIN 이상. 천천히 한 칸씩은 휙이 아님.
+// 휙 두 번이 FLICK_WINDOW 안에 오면 들어감. 아래로 굴리면 다시 0부터. 영상 안에서는 평소처럼 한 칸에 한 장면.
+const FLICK_GAP = 120;         // ms: 이보다 짧은 간격으로 이어진 휠 신호는 한 번의 휙
+const FLICK_MIN = 200;         // 휙 한 번이 되려면 필요한 양(마우스 휠 약 두 칸을 빠르게)
+const FLICK_WINDOW = 1500;     // ms: 첫 휙이 끝난 뒤 이 안에 두 번째 휙
+const REENTER_SWIPE = 220;     // 휴대폰: 이만큼(px) 아래로 끌어야 들어감
+let burst = 0, burstLast = 0, burstCounted = false, flicks = 0, flickLast = 0;
+scene.addEventListener('wheel', e => {
+  if (!canReenter()) { burst = 0; flicks = 0; return; }
+  const now = performance.now();
+  if (e.deltaY >= 0) { burst = 0; flicks = 0; return; }
+  if (now - burstLast > FLICK_GAP) { burst = 0; burstCounted = false; }   // 새 휙 시작
+  burstLast = now;
+  burst += -e.deltaY * (e.deltaMode === 1 ? 40 : 1);   // 줄 단위로 오는 휠은 픽셀로 환산
+  if (!burstCounted && burst >= FLICK_MIN) {
+    burstCounted = true;
+    flicks = now - flickLast <= FLICK_WINDOW ? flicks + 1 : 1;
+    flickLast = now;
+    if (flicks >= 2) { flicks = 0; burst = 0; enter('end'); }
+  } else if (burstCounted) flickLast = now;   // 휙이 길게 이어지는 동안엔 '끝난 때'를 늦춤
+}, { passive: true });
 let ty = 0, tx = 0;
 scene.addEventListener('touchstart', e => { ty = e.touches[0].clientY; tx = e.touches[0].clientX; }, { passive: true });
 scene.addEventListener('touchmove', e => {
   const dy = e.touches[0].clientY - ty, dx = e.touches[0].clientX - tx;
-  if (dy > 60 && Math.abs(dy) > Math.abs(dx) * 1.5 && canReenter()) enter('end');
+  if (dy > REENTER_SWIPE && Math.abs(dy) > Math.abs(dx) * 1.5 && canReenter()) enter('end');
 }, { passive: true });
 
-window.mhFilm = { skip: () => finish(), isActive: () => active };
+// 처음부터 다시: 사이트 로고를 누르면 맨 위로 가서 영상 첫 장면부터 재생
+function restart() {
+  if (params.has('edit')) return;
+  if (active) { play = null; head = 0; prefetchNext(); draw(); return; }
+  if (body.classList.contains('menu')) document.getElementById('popClose')?.click();   // 파트너 팝업이 열려 있으면 닫고
+  scrollTo(0, 0);
+  enter('start');
+}
+
+window.mhFilm = { skip: () => finish(), isActive: () => active, restart };
 
 if (skipAtStart) {
   body.classList.add('film-done');
