@@ -17,7 +17,8 @@ services:
     name: mhglobiz-homepage
     runtime: static
     branch: work/fresh-start
-    buildCommand: node homepage/scripts/check-deploy.mjs
+    # 점검 통과 뒤, 배포본의 스크립트·스타일 주소에 배포 버전(?v=커밋)을 붙여 브라우저가 새 코드를 바로 받게 함
+    buildCommand: node homepage/scripts/check-deploy.mjs && node homepage/scripts/stamp-assets.mjs
     staticPublishPath: ./homepage
     pullRequestPreviewsEnabled: false
     buildFilter:
