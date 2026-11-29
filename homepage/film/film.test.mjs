@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { frameAt, chapterAt, buildTimeline, videoProgressAt, pickSet, loadOrder, chapterStops, keyStops, nextStop, easeTrapezoid, planPlay } from './film.js';
+import { frameAt, chapterAt, buildTimeline, videoProgressAt, pickSet, loadOrder, chapterStops, keyStops, nextStop, easeTrapezoid, planPlay, rateMap } from './film.js';
 
 // frameAt: 0~1 진행도 → 정수 프레임 + 다음 프레임과 섞을 비율
 assert.deepEqual(frameAt(0, 400), { index: 0, mix: 0 });
@@ -120,6 +120,17 @@ assert.equal(chapterAt(0, ch), 'discover');
   const short = planPlay(10, 24, 1.25);                  // 아주 짧아도 가감속 비율은 0.5를 넘지 않음
   assert.ok(short.a + short.b <= 1 && short.a <= 0.5 && short.b <= 0.5);
   assert.equal(planPlay(0, 24, 1.25).ms, 0);
+}
+
+// rateMap: 구간마다 다른 배속 → 거리. 배속이 기준의 절반이면 거리 두 배, 구간 밖은 1:1, 왕복 변환이 맞음
+{
+  const m = rateMap([[100, 200, 1.1], [200, 300, 4.4]], 2.2);
+  assert.equal(m.v(50), 50); assert.equal(m.v(100), 100);
+  assert.equal(m.v(150), 200); assert.equal(m.v(200), 300);      // 1.1배 = 절반 속도 → 거리 2배
+  assert.equal(m.v(300), 350);                                    // 4.4배 = 두 배 속도 → 거리 절반
+  assert.equal(m.v(320), 370);                                    // 구간 뒤는 다시 1:1
+  for (const f of [0, 99.5, 100, 137.25, 200, 250, 300, 360]) assert.ok(Math.abs(m.f(m.v(f)) - f) < 1e-9, String(f));
+  const id = rateMap([], 2.2); assert.equal(id.v(42), 42); assert.equal(id.f(42), 42);
 }
 
 console.log('film.test: all passed');

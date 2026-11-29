@@ -1,9 +1,21 @@
 // 브랜드 필름 재생기: 스크롤(휠·트랙패드·스와이프·키) 한 번 → 다음 장면까지 영상이 제 속도로 매끄럽게 재생되고 멈춘다.
 // 위로 한 번 → 이전 장면까지 거꾸로 재생. 마지막 장면 뒤에는 메인화면(잠실 사진 + 마커)으로 넘겨준다.
-import { chapterAt, pickSet, loadOrder, chapterStops, keyStops, nextStop, easeTrapezoid, planPlay } from './film.js';
+import { chapterAt, pickSet, loadOrder, chapterStops, keyStops, nextStop, easeTrapezoid, planPlay, rateMap } from './film.js';
 
 const BASE = 'film/';
-const RATE = 2.2;              // 재생 속도(원본 대비 배속)
+const RATE = 2.2;              // 기본 재생 속도(원본 대비 배속)
+// 장면별 배속. 화면이 바뀌는 정도(움직임)를 재서 눈에 느껴지는 빠르기가 고르도록 맞추고, 흐름에 강약을 줌.
+// k = manifest.keys(구간 끝 프레임). 잔잔한 시작 → 쌓아 올림 → 창고로 돌진 → 빛 속에서 숨 고르기 → 웅장한 비상
+const SPEEDS = k => [
+  [0, k[0], 2.6],               // 01 발견: 움직임이 적어 살짝 당김
+  [k[0], k[1], 2.0],            // 02 가치: 조금 차분하게
+  [k[1], k[2], 2.4],            // 03 큐레이션: 움직임이 적어 살짝 당김
+  [k[2], k[3], 1.8],            // 04 확장: 클라이맥스 앞에서 쌓아 올림
+  [k[3], k[4] - 25, 2.2],       // 05 창고 돌진: 가장 빠른 순간, 그대로
+  [k[4] - 25, k[4], 1.2],       // 05 빛이 걷히며 식탁 등장: 천천히
+  [k[4], k[5], 2.2],            // 06 창밖으로 빠지기
+  [k[5], k[6], 1.4],            // 06 비상(건물 밖 → 잠실 하늘): 카메라가 크게 움직여 느리게
+];
 const PARALLEL = 10;           // 동시에 불러오는 프레임 수
 const HEAD = 48;               // 처음부터 차례로 받는 앞부분(약 2초 분량) — 오프닝이 끝나기 전에 받아 둠
 const WHEEL_MIN = 24;          // 이만큼 굴려야 한 번으로 침(살짝 닿은 트랙패드는 무시)
@@ -27,6 +39,7 @@ const skipAtStart = params.get('film') === '0' || (!params.has('film') &&
 
 let manifest = null, setKey = 'd', frames = [], ready = [], requested = [], active = false, capId = '';
 let loadingStarted = false, stops = [], head = 0;
+let slow = rateMap([], RATE);   // 장면별 배속(manifest를 읽은 뒤 채움)
 let play = null;               // 재생 중이면 { from, to, ms, a, b, clock, last }
 let want = null;               // 먼저 받아야 할 프레임 구간 [시작, 끝] — 재생할 구간
 
@@ -37,6 +50,7 @@ async function loadManifest() {
   manifest = await res.json();
   // 멈춤 지점: 구간 이음매(전환이 끝난 깨끗한 장면) 중 장마다 첫 번째. 옛 manifest면 장 끝에서
   stops = manifest.keys ? keyStops(manifest.keys, manifest.chapters, manifest.count) : chapterStops(manifest.chapters, manifest.count);
+  if (manifest.keys && manifest.keys.length >= 7) slow = rateMap(SPEEDS(manifest.keys), RATE);
   return manifest;
 }
 // ?v=: 프레임을 다시 만들면 파일 이름은 같아도 새로 받도록 (서버가 프레임을 일주일 보관하게 해 둠)
@@ -135,7 +149,7 @@ function frame(now) {
   // 앞쪽 프레임이 아직 안 왔으면 시계를 멈추고 기다림(빠진 프레임으로 툭툭 끊기지 않게)
   if (readyAhead(head, play.to, LOOKAHEAD)) play.clock += dt;
   const t = play.ms ? Math.min(1, play.clock / play.ms) : 1;
-  head = play.from + (play.to - play.from) * easeTrapezoid(t, play.a, play.b);
+  head = slow.f(play.vFrom + (play.vTo - play.vFrom) * easeTrapezoid(t, play.a, play.b));
   draw();
   if (t >= 1) {
     head = play.to; play = null; draw();
@@ -154,8 +168,10 @@ function go(dir) {
   if (!active || play || !manifest) return;
   const to = nextStop(stops, head, dir);
   if (to === null) { if (dir > 0) finish(); return; }
-  const p = planPlay(Math.abs(to - head), manifest.fps, RATE);
-  play = { from: head, to, ms: p.ms, a: p.a, b: p.b, clock: 0, last: 0 };
+  // 장면별 배속: 느린 장면의 프레임은 '더 긴 거리'로 쳐서, 한 번의 재생 안에서도 부분마다 빠르기가 달라짐
+  const vFrom = slow.v(head), vTo = slow.v(to);
+  const p = planPlay(Math.abs(vTo - vFrom), manifest.fps, RATE);
+  play = { from: head, to, vFrom, vTo, ms: p.ms, a: p.a, b: p.b, clock: 0, last: 0 };
   want = [Math.round(head), to];
   kick();
 }

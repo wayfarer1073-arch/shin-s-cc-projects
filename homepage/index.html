@@ -139,7 +139,38 @@
   .popup .cat { display: inline-block; font-size: 13px; color: #fff; margin-bottom: 8px; }
   .popup .pop-title { margin: 0 0 8px; font-size: 20px; line-height: 1.3; font-weight: 500; color: #fff; }
   .popup p { margin: 0; font-size: 14px; line-height: 1.65; color: #fff; }
-  .popup .subs { margin-top: 2px; max-height: 52vh; overflow-y: auto; }
+  #popDesc, .popup .sub p { white-space: pre-line; }   /* 소개 문구의 줄바꿈을 그대로 */
+  /* 입점 효과: 소개 아래, 가는 선으로 나누고 살짝 옅게 */
+  .popup p.merit { white-space: pre-line; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.18);
+    color: rgba(255,255,255,.78); font-size: 13px; }
+  .popup p.merit::before { content: "입점 효과"; display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600;
+    letter-spacing: .02em; color: rgba(255,255,255,.55); }
+  .popup .sub b { display: flex; align-items: center; }
+  .popup .pop-title { display: flex; align-items: center; }
+  /* 로고 캡슐: 어느 팝업이든, 흐르는 줄이든 두께(24px)와 모양(모서리 6px)이 같음. 길이만 로고에 따라 다름 */
+  .pop-logo { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+    height: 24px; min-height: 24px; max-height: 24px; padding: 0 8px; margin-left: 10px;
+    background: #fff; border-radius: 6px; flex: none; line-height: 0; }
+  .pop-logo img { height: 14px; width: auto; display: block; }
+  .pop-logo img.tall { height: 20px; }
+  .pop-flow { flex: 1; min-width: 0; height: 24px; margin-left: 10px; overflow: hidden; display: flex; align-items: center;   /* 캡슐 위아래가 잘리지 않게 줄 가운데에 */
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 78%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 8%, #000 78%, transparent); }   /* 오른쪽은 길게 흐려지며 사라짐 */
+  .pop-flow__track { display: flex; align-items: center; gap: 8px; height: 24px; padding-left: 8px; flex: none;
+    width: max-content; animation: popFlow 26s linear infinite; }
+  .pop-flow .pop-logo { margin-left: 0; }   /* 로고마다 흰 캡슐 하나씩 */
+  .pop-flow .pop-logo img { height: 13px; }
+  .pop-flow__mark { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #111; white-space: nowrap; }
+  .pop-flow__mark .icon { height: 14px; width: auto; }
+  @keyframes popFlow { to { transform: translateX(-50%); } }
+  .popup .pop-title:has(.pop-flow) { padding-right: 58px; }   /* 흐르는 로고가 닫기(×) 버튼에 겹치지 않게 */
+  .popup.wide { width: min(460px, calc(100vw - 32px)); }
+  .popup .subs { margin-top: 2px; max-height: 64vh; overflow-y: auto; padding-right: 6px;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.28) transparent; }   /* 얇고 화살표 없는 스크롤 */
+  .popup .subs::-webkit-scrollbar { width: 4px; }
+  .popup .subs::-webkit-scrollbar-track { background: transparent; }
+  .popup .subs::-webkit-scrollbar-thumb { background: rgba(255,255,255,.28); border-radius: 4px; }
+  .popup .subs::-webkit-scrollbar-button { display: none; height: 0; }
   .popup .sub + .sub { margin-top: 16px; }
   .popup .sub b { margin: 0 8px 0 0; font-size: 16px; font-weight: 500; color: #fff; }
   .popup .sub span { font-size: 13px; color: #fff; }
@@ -456,8 +487,8 @@
     <div class="scene" id="scene">
       <div class="stage" id="stage">
         <div class="photo">
-          <img id="bg" src="assets/images/jamsil-hero-2560.webp"
-               srcset="assets/images/jamsil-hero-2560.webp 2560w, assets/images/jamsil-hero-3840.webp 3840w"
+          <img id="bg" src="assets/images/jamsil-hero-2560.webp?v=2"
+               srcset="assets/images/jamsil-hero-2560.webp?v=2 2560w, assets/images/jamsil-hero-3840.webp?v=2 3840w"
                sizes="max(100vw, calc((100svh - 56px) * 16 / 9))" width="3840" height="2160" alt="해 질 녘 잠실 상공, 가운데에 롯데월드타워가 보이는 전경" draggable="false"
                fetchpriority="high" data-source="client" data-subject="잠실 항공 전경">
           <div class="layer tint" id="tint"></div>
@@ -485,17 +516,17 @@
           <p>샘플을 직접 맛보고, 원재료를 따져 본 상품만 들여옵니다.</p>
         </li>
         <li class="mo-ph__ch">
-          <figure class="mo-ph__pic"><img src="assets/images/stills/svc-package.webp" alt="같은 상품을 담은 선물용·매장용·배송용 상자 세 개와 패키지 전개도" width="1920" height="1084" data-source="client" data-subject="채널별 패키지"></figure>
+          <figure class="mo-ph__pic"><img src="assets/images/stills/svc-package-design.webp" alt="디자인 프로그램으로 과자 패키지 전개도를 작업하며 인쇄 시안과 실제 포장을 비교하는 디자이너" width="1920" height="1084" data-source="client" data-subject="패키지 디자인"></figure>
           <h3>패키지와 자체 브랜드</h3>
           <p>같은 상품도 놓이는 곳에 따라 옷이 달라야 합니다. 채널에 맞게 포장부터 점검하고, 필요하다면 자체 브랜드를 기획합니다.</p>
         </li>
         <li class="mo-ph__ch">
-          <figure class="mo-ph__pic"><img src="assets/images/stills/svc-season.webp" alt="보자기와 리본으로 포장 중인 명절 과자 선물세트" width="1920" height="1084" data-source="client" data-subject="명절 선물세트 준비"></figure>
+          <figure class="mo-ph__pic"><img src="assets/images/stills/svc-season-display.webp" alt="마트 매장 진열대에 시즌 한정 과자 상자를 쌓는 직원" width="1920" height="1084" data-source="client" data-subject="시즌 행사 진열"></figure>
           <h3>시즌·행사 상품 구성</h3>
-          <p>명절 선물세트와 계절 한정 구성, 매장 행사를 준비합니다.</p>
+          <p>계절이 바뀌면 매대도 바뀝니다. 시즌 한정 구성과 매장 행사를 한발 앞서 기획합니다.</p>
         </li>
         <li class="mo-ph__ch">
-          <figure class="mo-ph__pic"><img src="assets/images/stills/svc-supply.webp" alt="물류센터에서 박스 바코드를 스캔하고 태블릿으로 재고를 확인하는 직원" width="1920" height="1084" data-source="client" data-subject="재고관리"></figure>
+          <figure class="mo-ph__pic"><img src="assets/images/stills/svc-supply-hold.webp" alt="물류센터에서 바코드 스캐너로 박스를 확인하며 손에 든 태블릿의 재고 목록을 보는 직원" width="1920" height="1084" data-source="client" data-subject="재고관리"></figure>
           <h3>매장과 온라인으로 공급</h3>
           <p>납품과 출고는 신뢰를 증명하는 일입니다. 스마트 재고관리 시스템으로 이슈에 긴밀하게 대처합니다.</p>
         </li>
@@ -799,25 +830,37 @@
   <span class="cat" id="popCat"></span>
   <p class="pop-title" id="popTitle"></p>
   <p id="popDesc"></p>
+  <p class="merit" id="popMerit"></p>
   <div class="subs" id="popSubs"></div>
 </div>
 
 <script>
   /* ─────────────────────────────────────────────
      파트너사 목록 — 여기만 고치면 마커/팝업이 바뀝니다.
-     x, y : 이미지 위 위치(%)  /  cat, desc : 팝업에 표시될 문구(임시)
+     x, y : 이미지 위 위치(%)  /  desc : 소개  /  merit : 고객사(공급 브랜드) 입장에서 입점하면 좋은 점
      ───────────────────────────────────────────── */
   const PARTNERS = [
-    { id: 'kurly',    name: '마켓컬리', cat: '새벽배송 · 온라인 마켓', x: 36,   y: 21.9, desc: '소개 문구가 여기에 들어갑니다.' },
+    { id: 'kurly',    name: '마켓컬리', cat: '', logo: 'kurly.png', logoTall: true,                     x: 36,   y: 21.9,
+      desc: '까다로운 입점 기준으로 알려진 마켓컬리에\n원재료와 맛을 검증한 프리미엄 스낵을 선보이며,\n새벽배송을 찾는 고객의 식탁까지 빠르게 전달합니다.',
+      merit: '컬리의 기준을 통과했다는 것 자체가 품질의 증명이 되고,\n식품에 아낌없이 지갑을 여는 고객층에게 브랜드를 알릴 수 있습니다.' },
     { id: 'lotte',    name: '롯데',     x: 57.2, y: 34.8, items: [
-        { name: '롯데마트', cat: '대형마트',      desc: '소개 문구가 여기에 들어갑니다.' },
-        { name: '롯데슈퍼', cat: '슈퍼마켓',      desc: '소개 문구가 여기에 들어갑니다.' },
-        { name: '롯데맥스', cat: '창고형 할인점', desc: '소개 문구가 여기에 들어갑니다.' } ] },
-    { id: 'homeplus', name: '홈플러스', cat: '대형마트',               x: 20,   y: 52.1, desc: '소개 문구가 여기에 들어갑니다.' },
+        { name: '롯데마트', cat: '', logo: 'lottemart.svg', desc: '전국 대형마트 매대에 시즌 행사 상품을 선보이며,\n장바구니를 채우는 가족 단위 고객을 겨냥합니다.',
+          merit: '전국 매장의 매대에 동시에 오르며\n브랜드 인지도와 판매량을 한 번에 키울 수 있습니다.' },
+        { name: '롯데슈퍼', cat: '', logo: 'lottesuper.png', desc: '집 가까운 슈퍼마켓에서\n매일 손이 가는 간식을 합리적으로 판매합니다.',
+          merit: '생활권 가까이에서 자주 눈에 띄어\n한 번 산 고객이 다시 찾는 반복 구매로 이어집니다.' },
+        { name: '롯데맥스', cat: '', logo: 'maxx.svg', logoTall: true, desc: '창고형 할인점의 대용량 구성에 맞춰\n벌크 패키지 상품을 기획해 공급합니다.',
+          merit: '한 번에 많이 사는 고객이 모이는 곳이라\n건당 판매 단위가 커지고 재고 회전이 빨라집니다.' } ] },
+    { id: 'homeplus', name: '홈플러스', cat: '', logo: 'homeplusexpress.svg',                     x: 20,   y: 52.1,
+      desc: '전국 대형마트와 익스프레스 매장을 갖춘 홈플러스에서\n시즌 행사 상품을 중심으로\n가족 단위 고객이 찾는 식품을 공급합니다.',
+      merit: '대형마트부터 동네 익스프레스 매장까지 한 번의 입점으로\n폭넓은 상권의 고객을 동시에 만날 수 있습니다.' },
     { id: 'kakao',    name: '카카오',   x: 89.1, y: 26.5, items: [
-        { name: '카카오 선물하기', cat: '선물 플랫폼',   desc: '소개 문구가 여기에 들어갑니다.' },
-        { name: '카카오 쇼핑',     cat: '커머스 플랫폼', desc: '소개 문구가 여기에 들어갑니다.' } ] },
-    { id: 'openmkt',  name: '오픈마켓', cat: '주요 오픈마켓 채널',     x: 12.4, y: 24.9, desc: '소개 문구가 여기에 들어갑니다.' }
+        { name: '카카오 선물하기', cat: '', logo: 'kakaogift.svg', desc: '입점 기준이 까다롭기로 손꼽히는 카카오 선물하기에서\n마음을 전하기 좋은 패키지와 시즌 한정 구성을 기획해 판매합니다.',
+          merit: '선물로 고르는 상품이라 객단가가 높고,\n받는 사람을 통해 브랜드가 자연스럽게 새로운 고객에게 닿습니다.' },
+        { name: '카카오 쇼핑',     cat: '', logo: 'talkdeal.png', desc: '카카오톡 안에서 바로 이어지는 쇼핑으로\n톡딜 등 기획전을 통해 주요 상품을 선보입니다.',
+          merit: '짧은 기간에 주문이 몰리는 기획전으로\n신상품의 초기 판매량과 후기를 빠르게 쌓을 수 있습니다.' } ] },
+    { id: 'openmkt',  name: '오픈마켓', cat: '', logos: ['naver.svg', 'cafe24.svg', 'coupang.svg', 'gmarket.svg', 'auction.svg', '11st.svg', 'lotteon.svg', 'ohou.png', 'toss.png', 'alwayz.png', 'zigzag.png'],                       x: 12.4, y: 24.9,   // 줄바꿈(\n)은 팝업에서 그대로 줄이 바뀜
+      desc: '네이버 스마트스토어와 카페24 자사몰을 필두로,\n쿠팡, G마켓, 옥션, 11번가 등 왕래가 많은 오픈마켓부터\n오늘의집, 토스쇼핑, 올웨이즈, 지그재그 외 다수의 플랫폼에서\n주요 고객층을 겨냥해 적절한 상품을 판매합니다.',
+      merit: '다양한 플랫폼으로의 동시 입점을 통해 판매 기회를 높입니다.' }
   ];
 
   /* GTA 일시정지 느낌의 배경 필터 값 + 전환 연출 값 */
@@ -856,6 +899,30 @@
   });
 
   function toggle(id) { if (EDIT) return; current === id ? close() : open(id); }
+
+  /* 여러 곳(오픈마켓): 제목 옆 흰 캡슐 안에서 로고들이 왼쪽으로 끝없이 흐름(목록을 두 번 이어 붙여 -50%까지 이동) */
+  function logoFlow(list) {
+    const box = document.createElement('span'); box.className = 'pop-flow';
+    const track = document.createElement('span'); track.className = 'pop-flow__track';
+    for (let k = 0; k < 2; k++) list.forEach(src => {
+      const chip = logoChip(src);
+      if (src === 'ohou.png') {           // 오늘의집: 아이콘 + 검은 글자(파트너 줄과 같은 방식)
+        const img = chip.firstChild; img.className = 'icon';
+        const m = document.createElement('span'); m.className = 'pop-flow__mark';
+        m.append(img, Object.assign(document.createElement('span'), { textContent: '오늘의집' })); chip.replaceChildren(m);
+      }
+      track.append(chip);
+    });
+    box.append(track); return box;
+  }
+
+  /* 팝업 제목 옆 로고: 흰 바탕 작은 칩(로고 색이 어두운 팝업 위에서도 보이게) */
+  function logoChip(src, tall) {
+    const s = document.createElement('span'); s.className = 'pop-logo';
+    const i = document.createElement('img'); i.src = 'assets/partners/' + src; i.alt = ''; i.decoding = 'async';
+    if (tall) i.className = 'tall';   // 정사각에 가까운 로고는 칩 높이를 거의 채움(칩 크기는 그대로)
+    s.appendChild(i); return s;
+  }
 
   function renderEdit() {
     PARTNERS.forEach(p => {
@@ -936,18 +1003,27 @@
     }
     document.querySelectorAll('.marker').forEach(n => n.classList.toggle('active', n.dataset.id === id));
     $('popTitle').textContent = p.name;
+    if (p.logo) $('popTitle').append(logoChip(p.logo, p.logoTall));
+    if (p.logos) $('popTitle').append(logoFlow(p.logos));
     const multi = Array.isArray(p.items) && p.items.length > 0;
-    $('popCat').textContent = multi ? '' : p.cat;
-    $('popCat').style.display = multi ? 'none' : '';
+    $('popCat').textContent = multi ? '' : (p.cat || '');
+    $('popCat').style.display = multi || !p.cat ? 'none' : '';
     $('popDesc').textContent = multi ? '' : p.desc;
+    $('popMerit').textContent = multi ? '' : (p.merit || '');
+    $('popMerit').style.display = multi || !p.merit ? 'none' : '';
+    const lines = multi ? p.items.map(it => it.desc || '').join('\n') : (p.desc || '');
+    popup.classList.toggle('wide', /\n/.test(lines));   // 여러 줄 소개는 넓은 팝업
     $('popDesc').style.display = multi ? 'none' : '';
     const subs = $('popSubs'); subs.replaceChildren();
     if (multi) p.items.forEach(it => {
       const d = document.createElement('div'); d.className = 'sub';
       const h = document.createElement('b'); h.textContent = it.name;
-      const c = document.createElement('span'); c.textContent = it.cat;
+      if (it.logo) h.append(logoChip(it.logo, it.logoTall));
       const t = document.createElement('p'); t.textContent = it.desc;
-      d.append(h, c, t); subs.appendChild(d);
+      if (it.cat) { const c = document.createElement('span'); c.textContent = it.cat; d.append(h, c, t); }
+      else d.append(h, t);
+      if (it.merit) { const m = document.createElement('p'); m.className = 'merit'; m.textContent = it.merit; d.append(m); }
+      subs.appendChild(d);
     });
     popup.classList.remove('show');
     openTimer = setTimeout(() => { place(p); popup.classList.add('show'); }, quiet ? 30 : 260);

@@ -42,6 +42,29 @@ FLARE_INTO = set()
 SPLICE = {'seg5.mp4': dict(cut=81, into='seg5b.mp4', step='match', accel=0.0008)}
 
 
+# 생성 영상이 스스로 아주 천천히 출발해 아주 천천히 멈추면, 재생기의 감속과 겹쳐 늘어져 보인다.
+# 카메라가 움직인 거리를 재서, 가운데(순항) 속도 그대로 일정하게 지나가도록 장을 다시 고른다(출발·정지의 부드러움은 재생기가 맡음).
+# {파일: dict(cruise=순항 속도로 볼 가운데 구간 비율(앞, 뒤))}
+STEADY = {'seg6a2.mp4': dict(cruise=(0.3, 0.7))}   # 식탁 → 건물 밖으로 빠지기
+
+
+def steady_retime(files, cruise=(0.3, 0.7)):
+    """files를 카메라 거리 기준으로 일정한 속도가 되게 다시 고른다. 첫 장·끝 장은 그대로, 사이는 가장 가까운 장."""
+    d = [0.0]
+    for i in range(1, len(files)):
+        z, n = _zoom_step(files[i - 1], files[i])
+        d.append(abs(z) if z is not None and n >= 10 else 0.0)
+    D = np.cumsum(d)
+    a, b = int(len(files) * cruise[0]), int(len(files) * cruise[1])
+    v = (D[b] - D[a]) / max(1, b - a)                 # 순항 속도(장당 거리)
+    n = max(2, int(round(D[-1] / v)) + 1)               # 이 속도로 끝까지 가는 장 수
+    targets = np.linspace(0, D[-1], n)
+    pos = np.interp(targets, D, np.arange(len(files)))
+    pos[0], pos[-1] = 0, len(files) - 1
+    # 두 장을 섞지 않고 가장 가까운 장을 씀(섞으면 가는 창틀이 두 겹으로 비침)
+    return [files[min(len(files) - 1, int(round(p)))] for p in pos]
+
+
 def _zoom_step(a_path, b_path):
     """a → b 사이 카메라가 다가간 정도(크기 비율의 로그)와 맞은 특징점 수. 작게 줄여 빠르게."""
     sift = cv2.SIFT_create(3000)
@@ -89,6 +112,8 @@ def match_retime(prev_a, prev_b, extra, accel, min_inliers=20):
     out = []
     for p in pos:
         i, f = int(p), p - int(p)
+        if p > last:                                   # 빛 번짐 → 식탁: 섞으면 창틀이 두 겹으로 보여 가장 가까운 장 그대로
+            out.append(extra[min(len(extra) - 1, int(round(p)))]); continue
         out.append(extra[i] if f < 0.05 or i + 1 >= len(extra) else extra[i + 1] if f > 0.95
                    else ((extra[i], 1 - f), (extra[i + 1], f)))
     return out
@@ -142,22 +167,26 @@ def tone_apply(im, gain, off, t):
 JOIN_W = 12            # 이음매 뒤 이만큼의 프레임에 걸쳐 색·위치 차이를 서서히 풀어 줌
 HOLD_RATIO = 0.4       # 앞 구간 움직임의 이 비율보다 덜 움직이는 '멈춘' 프레임은 다음 구간 시작에서 뺌
 HOLD_MAX = 12          # 한 이음매에서 빼는 최대 프레임 수
+HOLD_MAX_SEG = {'seg6b.mp4': 24}   # 건물 밖 → 도시: 생성 영상이 한참 멈춰 있다 출발해서 더 많이 뺌
 JOIN_FLOW = 0.5        # 위치 어긋남을 얼마나 당겨 맞출지(1이면 완전히, 0.5면 절반 — 움직임이 이어지는 느낌을 남김)
+# 이음매 양쪽이 이미 같은 그림이 되도록 만든 구간은 위치 당기기를 끔 — 그림이 거의 같아도 움직임 지도가 직선을 물결처럼 휘게 함
+# (seg6a2: 식탁에서 멈춘 뒤 빠져나가기 시작할 때 창틀이 휘던 부분)
+JOIN_COLOR_ONLY = {'seg6a2.mp4'}
 
 
 def _small_gray(path):
     return cv2.resize(cv2.imread(path, cv2.IMREAD_GRAYSCALE), (160, 90)).astype(np.float32)
 
 
-def held_frames(prev_tail, files):
-    """다음 구간 첫머리에서 거의 멈춘 프레임 수. 앞 구간이 움직이다 끝났을 때만(움직임 → 멈춤 → 움직임 덜컥을 없앰)."""
+def held_frames(prev_tail, files, limit=HOLD_MAX):
+    """다음 구간 첫머리에서 거의 멈춘 프레임 수(최대 limit). 앞 구간이 움직이다 끝났을 때만(움직임 → 멈춤 → 움직임 덜컥을 없앰)."""
     # 앞 구간 끝에 섞은 장((경로, 비율) 묶음)이 있으면 그 첫 장으로 움직임을 잼
     g = [_small_gray(p if isinstance(p, str) else p[0][0]) for p in prev_tail]
     before = float(np.mean([np.abs(g[i + 1] - g[i]).mean() for i in range(len(g) - 1)])) if len(g) > 1 else 0
     if before < 1.0:
         return 0
     j = 0
-    while j < min(HOLD_MAX, len(files) - 2) and np.abs(_small_gray(files[j + 1]) - _small_gray(files[j])).mean() < HOLD_RATIO * before:
+    while j < min(limit, len(files) - 2) and np.abs(_small_gray(files[j + 1]) - _small_gray(files[j])).mean() < HOLD_RATIO * before:
         j += 1
     return j
 
@@ -342,11 +371,11 @@ def build(ffmpeg, quality):
                 print(f'  {name}: {sp["cut"]}번 뒤를 {sp["into"]}로 갈아 끼움(프레임 {n0} → {len(files)})', flush=True)
             if paths:
                 files = files[1:]           # 앞 구간 마지막 프레임과 같은 장면이므로 하나 버림
-                drop = held_frames(paths[-6:], files)
+                drop = held_frames(paths[-6:], files, HOLD_MAX_SEG.get(name, HOLD_MAX))
                 if drop:
                     print(f'  {name}: 시작의 멈춘 프레임 {drop}장 뺌', flush=True)
                 files = files[drop:]
-                joins.append((len(paths), paths[-1], files[0]))
+                joins.append((len(paths), paths[-1], files[0], name))
             if name in SYNTH:
                 n0 = len(files)
                 cfg = dict(SYNTH[name]); flare = cfg.pop('flare', False)
@@ -364,6 +393,10 @@ def build(ffmpeg, quality):
                 n0 = len(files)
                 files = retime(files, *FAST[name])
                 print(f'  {name}: 모양이 바뀌는 구간을 빠르게(프레임 {n0} → {len(files)})', flush=True)
+            if name in STEADY:
+                n0 = len(files)
+                files = steady_retime(files, **STEADY[name])
+                print(f'  {name}: 카메라 속도를 고르게(프레임 {n0} → {len(files)})', flush=True)
             start = len(paths) + 1
             last_seg_start = len(paths)             # 마지막 구간의 첫 프레임(0부터)
             paths.extend(files)
@@ -382,7 +415,12 @@ def build(ffmpeg, quality):
             tone = tone_params(paths[-1], HERO)
             print('tone match gain', np.round(tone[0], 3), 'offset', np.round(tone[1], 1))
         n_last = len(paths) - last_seg_start
-        join_fx = [(start, *join_params(a, b)) for start, a, b in joins]
+        join_fx = []
+        for start, a, b, nm in joins:
+            flow, gain, off = join_params(a, b)
+            if nm in JOIN_COLOR_ONLY:
+                flow = np.zeros_like(flow)     # 위치는 당기지 않음(색만 맞춤)
+            join_fx.append((start, flow, gain, off))
 
         sets, moves, prev = {}, [], None
         for k, p in enumerate(paths, 1):

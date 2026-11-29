@@ -120,3 +120,26 @@ export function planPlay(frames, fps, rate) {
   const vmax = 1 / (1 - A / 2 - B / 2);
   return { ms: base * vmax * 1000, a: A, b: B };
 }
+
+/**
+ * 구간마다 다른 배속. zones = [[시작 프레임, 끝 프레임, 배속], …](겹치지 않게, 순서대로). 구간 밖은 base 배속.
+ * v(프레임) → 재생 거리(base 배속 기준 프레임 수), f(재생 거리) → 프레임. 배속이 base의 절반이면 그 구간은 거리가 두 배.
+ */
+export function rateMap(zones, base) {
+  const pts = [[0, 0]];                 // (프레임, 거리) 꺾이는 점들
+  let fx = 0, vx = 0;
+  for (const [a, b, r] of zones) {
+    if (b <= a) continue;
+    if (a > fx) { vx += a - fx; fx = a; pts.push([fx, vx]); }
+    vx += (b - Math.max(a, fx)) * base / r; fx = b; pts.push([fx, vx]);
+  }
+  const lerp = (x, i, j) => {           // 점 목록에서 i축 값 x → j축 값(끝 밖은 기울기 1로 연장)
+    if (x <= pts[0][i]) return pts[0][j] + (x - pts[0][i]);
+    for (let k = 1; k < pts.length; k++) {
+      const [p, q] = [pts[k - 1], pts[k]];
+      if (x <= q[i]) return q[i] === p[i] ? q[j] : p[j] + (x - p[i]) * (q[j] - p[j]) / (q[i] - p[i]);
+    }
+    const last = pts[pts.length - 1]; return last[j] + (x - last[i]);
+  };
+  return { v: f => lerp(f, 0, 1), f: x => lerp(x, 1, 0) };
+}
