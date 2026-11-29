@@ -202,10 +202,9 @@
   #belief .wh-para + .wh-para { margin-top: .6em; }
   #belief.mo-wh .mo-w { color: #c3c5cb; }
   #belief.mo-wh .mo-w.is-on { color: var(--p-accent); }
-  @media (max-width: 639px) { #belief .wh-para br { display: none; } }
-  /* 조직: 사진이 왼쪽이라 제목·설명은 오른쪽 끝에 맞춤 */
-  .team-copy > .t-card, .team-copy > .about-lede { text-align: right; }
-  .team-copy > .about-lede { margin-left: auto; }   /* 설명 칸은 폭이 정해져 있어 칸째로 오른쪽에 붙임 */   /* 휴대폰: 줄은 자연스럽게 흐르게(한 단어만 남는 줄 방지) */
+  @media (max-width: 639px) { #belief .wh-para br { display: none; } }   /* 휴대폰: 줄은 자연스럽게 흐르게(한 단어만 남는 줄 방지) */
+  /* 조직: 제목·설명은 연혁 제목과 같은 크기, 사진이 왼쪽이라 오른쪽 끝에 맞춤 */
+  .team-head { margin-left: auto; text-align: right; justify-items: end; }
   main > section#channels { display: flex; flex-direction: column; justify-content: center; }
   main > section#channels > .wrap { height: auto; flex: none; }
   #channels .partners { display: grid; gap: clamp(20px, 2.6vw, 34px); margin-top: clamp(32px, 4vw, 56px); overflow: hidden;
@@ -562,8 +561,10 @@
           <img class="frame__img" src="assets/images/stills/team-oneforall.webp" alt="패키지 도면·판매 계획·재고 차트를 든 네 사람의 손이 한 상자를 둘러싼 회의 테이블" loading="lazy" data-source="client" data-subject="팀 회의">
         </div>
         <div class="span-7 start-6 team-copy">
-          <h3 class="t-card">기획부터 공급까지, One For All.</h3>
-          <p class="about-lede">고도화된 팀이 모든 프로세스를 책임집니다.</p>
+          <div class="section-head team-head">
+            <h3 class="t-h2">기획부터 공급까지,<br>One For All</h3>
+            <p>고도화된 팀이 모든 프로세스를 책임집니다.</p>
+          </div>
           <ul class="rows">
             <li><span class="rows__name">영업 관리</span><span class="rows__value">국내 온·오프라인 채널의 입점과 판매 계획</span></li>
             <li><span class="rows__name">무역·마케팅</span><span class="rows__value">해외 소싱과 수출 판로, 디자인과 마케팅</span></li>
@@ -609,7 +610,15 @@
         <p>유통사의 상품 공급 요청과 해외 브랜드의 국내 유통 제안, 수출 협력을 기다립니다.</p>
       </div>
       <div class="grid grid--top">
-        <form class="form span-7" action="mailto:mhglobiz@mhglobiz.com" method="post" enctype="text/plain" data-endpoint="" data-sent="거래 문의가 접수되었습니다. 담당자가 이메일로 답변드립니다." novalidate>
+        <!-- 문의 접수: Web3Forms가 폼 내용을 회사 메일로 보내 줌. access_key는 web3forms.com에서 회사 메일로 받은 키
+             (공개돼도 되는 키 — 이 키로는 메일을 받는 것만 가능). 스크립트가 꺼진 브라우저도 action으로 같은 곳에 보냄 -->
+        <form class="form span-7" action="https://api.web3forms.com/submit" method="post" data-endpoint="https://api.web3forms.com/submit"
+              data-sending="보내는 중입니다…" data-sent="거래 문의가 접수되었습니다. 담당자가 이메일로 답변드립니다."
+              data-failed="전송하지 못했습니다. 적어 주신 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요. 계속 안 되면 mhglobiz@mhglobiz.com으로 메일 주세요." novalidate>
+          <input type="hidden" name="access_key" value="ca3fb197-ed96-4edd-a116-59f60f48dbe8">
+          <input type="hidden" name="subject" value="[홈페이지] 공급·입점 거래 문의">
+          <input type="hidden" name="from_name" value="엠에이치글로비즈 홈페이지">
+          <input type="checkbox" name="botcheck" style="display: none" tabindex="-1" autocomplete="off">   <!-- 스팸 방지: 사람에겐 안 보이는 칸, 로봇이 체크하면 버려짐 -->
           <div class="field"><label for="f-company">회사명</label>
             <input id="f-company" name="company" type="text" autocomplete="organization" required aria-describedby="f-company-err">
             <p class="field__error" id="f-company-err" hidden>회사명을 적어 주세요.</p></div>
