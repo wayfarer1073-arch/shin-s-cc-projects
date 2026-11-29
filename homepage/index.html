@@ -187,6 +187,22 @@
   .footer--visit { background: var(--p-accent); color: #fff; border-top: 0;
     --ink: #fff; --muted: rgba(255,255,255,.66); --line: rgba(255,255,255,.18); --action: #fff; }
   .footer--visit .footer__legal { color: rgba(255,255,255,.66); }
+  /* 푸터 배경 사진: 건물은 오른쪽, 왼쪽은 검은 그라데이션 위에 주소. 글씨는 아래쪽에 모음 */
+  .footer--visit { position: relative; overflow: hidden; background: #05060d; isolation: isolate;
+    min-height: clamp(420px, 43vw, 680px); display: flex; flex-direction: column; justify-content: flex-end; }
+  .footer__photo { position: absolute; inset: 0; z-index: -1; }
+  .footer__photo { overflow: hidden; }
+  /* 왼쪽 끝을 기준으로 조금 키워 건물을 오른쪽으로 밀어냄(주소와 겹치지 않게) */
+  .footer__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 60%;
+    transform: scale(1.16); transform-origin: 0% 18%; }   /* 위쪽 기준이라 간판이 잘리지 않음 */
+  .footer__photo::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(0,0,0,.88) 0%, rgba(0,0,0,.7) 28%, rgba(0,0,0,.25) 55%, rgba(0,0,0,0) 72%),
+                linear-gradient(0deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 35%); }
+  @media (max-width: 639px) {
+    .footer--visit { min-height: 560px; }
+    .footer__photo img { object-position: 62% 50%; transform: none; }
+    .footer__photo::after { background: linear-gradient(0deg, rgba(0,0,0,.9) 0%, rgba(0,0,0,.6) 40%, rgba(0,0,0,0) 75%); }
+  }
   .to-top.on-dark { background: #fff; color: var(--p-action); }
   .to-top.on-dark.show:hover { background: color-mix(in srgb, #fff 86%, var(--p-action)); }
   @media (max-width: 639px) { .to-top { width: 48px; height: 48px; } }
@@ -651,6 +667,10 @@
 </main>
 
 <footer class="footer footer--visit" id="contact" aria-label="회사 정보">
+  <!-- 배경: 로고가 걸린 회사 건물(생성 이미지), 왼쪽은 검은 그라데이션 위에 주소 -->
+  <div class="footer__photo" aria-hidden="true">
+    <img src="assets/images/footer-plaza.webp" srcset="assets/images/footer-plaza-1280.webp 1280w, assets/images/footer-plaza.webp 2560w" sizes="100vw" alt="" loading="lazy" decoding="async">
+  </div>
   <div class="wrap">
     <div class="closing__links">
       <div class="grid">
