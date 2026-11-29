@@ -37,7 +37,61 @@ SYNTH = {}
 FLARE_INTO = set()
 # 구간 뒷부분을 다시 만든 영상으로 갈아 끼움: {파일: dict(cut=원래 영상에서 남길 마지막 프레임 번호(0부터), into=이어 붙일 영상, step=몇 장마다 1장)}
 # seg5b: 창고 → 빛 → 식탁을 다시 만든 영상. 시작은 seg5의 cut 프레임 그대로, 끝은 seg6a2 첫 장면이라 두 이음매 모두 같은 그림.
-SPLICE = {'seg5.mp4': dict(cut=81, into='seg5b.mp4', step=2)}   # 5초짜리라 2장마다 1장 — 원래 빠르기에 가깝게
+# step='match': 이어 붙일 영상의 장을 시간이 아니라 '카메라가 움직인 거리'로 골라, cut 직전의 다가가는 속도를 그대로 이어감
+# (생성 영상은 멈춘 상태에서 출발해서, 일정 간격으로 고르면 이음매에서 카메라가 한 번 멈췄다가 느려짐). accel: 장당 속도 증가.
+SPLICE = {'seg5.mp4': dict(cut=81, into='seg5b.mp4', step='match', accel=0.0008)}
+
+
+def _zoom_step(a_path, b_path):
+    """a → b 사이 카메라가 다가간 정도(크기 비율의 로그)와 맞은 특징점 수. 작게 줄여 빠르게."""
+    sift = cv2.SIFT_create(3000)
+    A = cv2.resize(cv2.imread(a_path, cv2.IMREAD_GRAYSCALE), (960, 540))
+    B = cv2.resize(cv2.imread(b_path, cv2.IMREAD_GRAYSCALE), (960, 540))
+    ka, da = sift.detectAndCompute(A, None); kb, db = sift.detectAndCompute(B, None)
+    if da is None or db is None or len(ka) < 8 or len(kb) < 8:
+        return None, 0
+    good = [m for m, n in cv2.BFMatcher().knnMatch(da, db, k=2) if m.distance < 0.75 * n.distance]
+    if len(good) < 8:
+        return None, 0
+    M, inl = cv2.estimateAffinePartial2D(np.float32([ka[m.queryIdx].pt for m in good]), np.float32([kb[m.trainIdx].pt for m in good]),
+                                         method=cv2.RANSAC, ransacReprojThreshold=3)
+    if M is None:
+        return None, 0
+    return float(np.log(np.sqrt(abs(np.linalg.det(M[:, :2]))))), int(inl.sum())
+
+
+def match_retime(prev_a, prev_b, extra, accel, min_inliers=20):
+    """extra[0]은 prev_b와 같은 그림. prev_a → prev_b의 다가가는 속도에서 출발해 장마다 accel씩 빨라지도록,
+    extra에서 카메라 거리 기준으로 장을 고른다. 특징점이 안 잡히는 구간(빛 번짐)부터는 마지막 간격을 그대로 씀."""
+    v, _ = _zoom_step(prev_a, prev_b)
+    v0 = v
+    D, last = [0.0], len(extra) - 1          # extra 각 장까지의 누적 거리
+    for i in range(1, len(extra)):
+        d, n = _zoom_step(extra[i - 1], extra[i])
+        if d is None or n < min_inliers:
+            last = i - 1; break
+        D.append(D[-1] + max(0.0, d))
+    # 거리 → 장 번호(소수): 두 장 사이는 섞어서 씀(빠르게 다가가는 장면이라 섞은 자리는 움직임 흐림처럼 보임)
+    pos, x = [], 0.0
+    while True:
+        target = np.interp(x, range(last + 1), D) + v
+        if target > D[last]:
+            break
+        x = float(np.interp(target, D, range(last + 1)))
+        pos.append(x); v += accel
+    gap = (pos[-1] - pos[-2]) if len(pos) > 1 else 2.0
+    gap = max(gap, 2.0)                                # 빛 번짐 이후: 마지막 간격(최소 2장)
+    while x + gap < len(extra) - 1:
+        x += gap; pos.append(x)
+    pos.append(len(extra) - 1)                         # 끝 장(다음 구간 첫 장면)은 꼭 넣음
+    print(f'    거리 맞춤: 출발 속도 {np.exp(v0):.4f}/장, 측정 가능 {last}장, 고른 장 {len(pos)}: '
+          + ' '.join(f'{p:.1f}' for p in pos[:12]) + ' …', flush=True)
+    out = []
+    for p in pos:
+        i, f = int(p), p - int(p)
+        out.append(extra[i] if f < 0.05 or i + 1 >= len(extra) else extra[i + 1] if f > 0.95
+                   else ((extra[i], 1 - f), (extra[i + 1], f)))
+    return out
 
 
 def find_ffmpeg(arg):
@@ -97,7 +151,8 @@ def _small_gray(path):
 
 def held_frames(prev_tail, files):
     """다음 구간 첫머리에서 거의 멈춘 프레임 수. 앞 구간이 움직이다 끝났을 때만(움직임 → 멈춤 → 움직임 덜컥을 없앰)."""
-    g = [_small_gray(p) for p in prev_tail]
+    # 앞 구간 끝에 섞은 장((경로, 비율) 묶음)이 있으면 그 첫 장으로 움직임을 잼
+    g = [_small_gray(p if isinstance(p, str) else p[0][0]) for p in prev_tail]
     before = float(np.mean([np.abs(g[i + 1] - g[i]).mean() for i in range(len(g) - 1)])) if len(g) > 1 else 0
     if before < 1.0:
         return 0
@@ -279,7 +334,11 @@ def build(ffmpeg, quality):
                 sp_dir = os.path.join(tmp, f'{i}b'); os.makedirs(sp_dir)
                 extra = extract(ffmpeg, os.path.join(src, sp['into']), sp_dir)
                 n0 = len(files)
-                files = files[:sp['cut'] + 1] + extra[1::sp.get('step', 1)]   # extra[0]은 cut 프레임과 같은 그림
+                if sp.get('step') == 'match':
+                    tail = match_retime(files[sp['cut'] - 1], files[sp['cut']], extra, sp.get('accel', 0.0))
+                else:
+                    tail = extra[1::sp.get('step', 1)]    # extra[0]은 cut 프레임과 같은 그림
+                files = files[:sp['cut'] + 1] + tail
                 print(f'  {name}: {sp["cut"]}번 뒤를 {sp["into"]}로 갈아 끼움(프레임 {n0} → {len(files)})', flush=True)
             if paths:
                 files = files[1:]           # 앞 구간 마지막 프레임과 같은 장면이므로 하나 버림

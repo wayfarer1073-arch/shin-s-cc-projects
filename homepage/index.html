@@ -202,7 +202,10 @@
   #belief .wh-para + .wh-para { margin-top: .6em; }
   #belief.mo-wh .mo-w { color: #c3c5cb; }
   #belief.mo-wh .mo-w.is-on { color: var(--p-accent); }
-  @media (max-width: 639px) { #belief .wh-para br { display: none; } }   /* 휴대폰: 줄은 자연스럽게 흐르게(한 단어만 남는 줄 방지) */
+  @media (max-width: 639px) { #belief .wh-para br { display: none; } }
+  /* 조직: 사진이 왼쪽이라 제목·설명은 오른쪽 끝에 맞춤 */
+  .team-copy > .t-card, .team-copy > .about-lede { text-align: right; }
+  .team-copy > .about-lede { margin-left: auto; }   /* 설명 칸은 폭이 정해져 있어 칸째로 오른쪽에 붙임 */   /* 휴대폰: 줄은 자연스럽게 흐르게(한 단어만 남는 줄 방지) */
   main > section#channels { display: flex; flex-direction: column; justify-content: center; }
   main > section#channels > .wrap { height: auto; flex: none; }
   #channels .partners { display: grid; gap: clamp(20px, 2.6vw, 34px); margin-top: clamp(32px, 4vw, 56px); overflow: hidden;
@@ -462,22 +465,22 @@
       <div class="mo-ph__head"><h2 id="services-h">발굴하고 공급한다.<br>단순하지만 <span class="nowrap">과정은 그렇지 않습니다.</span></h2><p>상품 하나하나에 주인의식을 가지며,<br>오직 하나의 팀이 과정 전체를 책임집니다.</p></div>
       <ol class="mo-ph__list">
         <li class="mo-ph__ch">
-          <figure class="mo-ph__pic"><img src="assets/images/stills/ch-sourcing.webp" alt="해외 과자 봉지를 뒤집어 원재료 표를 읽는 바이어의 손과 시식 노트" width="1920" height="1084" data-source="client" data-subject="원재료 확인"></figure>
+          <figure class="mo-ph__pic"><img src="assets/images/stills/svc-sourcing.webp" alt="해외 과자 봉지를 뒤집어 원재료 표를 읽는 바이어의 손과 시식 노트" width="1920" height="1084" data-source="client" data-subject="원재료 확인"></figure>
           <h3>해외·국내 식품 발굴</h3>
           <p>샘플을 직접 맛보고, 원재료를 따져 본 상품만 들여옵니다.</p>
         </li>
         <li class="mo-ph__ch">
-          <figure class="mo-ph__pic"><img src="assets/images/stills/ch-package.webp" alt="같은 상품을 담은 선물용·매장용·배송용 상자 세 개와 패키지 전개도" width="1920" height="1084" data-source="client" data-subject="채널별 패키지"></figure>
+          <figure class="mo-ph__pic"><img src="assets/images/stills/svc-package.webp" alt="같은 상품을 담은 선물용·매장용·배송용 상자 세 개와 패키지 전개도" width="1920" height="1084" data-source="client" data-subject="채널별 패키지"></figure>
           <h3>패키지와 자체 브랜드</h3>
           <p>같은 상품도 놓이는 곳에 따라 옷이 달라야 합니다. 채널에 맞게 포장부터 점검하고, 필요하다면 자체 브랜드를 기획합니다.</p>
         </li>
         <li class="mo-ph__ch">
-          <figure class="mo-ph__pic"><img src="assets/images/stills/ch-season.webp" alt="보자기와 리본으로 포장 중인 명절 과자 선물세트" width="1920" height="1084" data-source="client" data-subject="명절 선물세트 준비"></figure>
+          <figure class="mo-ph__pic"><img src="assets/images/stills/svc-season.webp" alt="보자기와 리본으로 포장 중인 명절 과자 선물세트" width="1920" height="1084" data-source="client" data-subject="명절 선물세트 준비"></figure>
           <h3>시즌·행사 상품 구성</h3>
           <p>명절 선물세트와 계절 한정 구성, 매장 행사를 준비합니다.</p>
         </li>
         <li class="mo-ph__ch">
-          <figure class="mo-ph__pic"><img src="assets/images/stills/ch-distribution.webp" alt="물류센터에서 박스 바코드를 스캔하고 태블릿으로 재고를 확인하는 직원" width="1920" height="1084" data-source="client" data-subject="재고관리"></figure>
+          <figure class="mo-ph__pic"><img src="assets/images/stills/svc-supply.webp" alt="물류센터에서 박스 바코드를 스캔하고 태블릿으로 재고를 확인하는 직원" width="1920" height="1084" data-source="client" data-subject="재고관리"></figure>
           <h3>매장과 온라인으로 공급</h3>
           <p>납품과 출고는 신뢰를 증명하는 일입니다. 스마트 재고관리 시스템으로 이슈에 긴밀하게 대처합니다.</p>
         </li>
@@ -555,7 +558,10 @@
         </div>
       </div>
       <div class="grid grid--top">
-        <div class="span-7">
+        <div class="frame frame--photo span-5" style="aspect-ratio: 1 / 1">
+          <img class="frame__img" src="assets/images/stills/team-oneforall.webp" alt="패키지 도면·판매 계획·재고 차트를 든 네 사람의 손이 한 상자를 둘러싼 회의 테이블" loading="lazy" data-source="client" data-subject="팀 회의">
+        </div>
+        <div class="span-7 start-6 team-copy">
           <h3 class="t-card">기획부터 공급까지, One For All.</h3>
           <p class="about-lede">고도화된 팀이 모든 프로세스를 책임집니다.</p>
           <ul class="rows">
@@ -564,9 +570,6 @@
             <li><span class="rows__name">물류·재고</span><span class="rows__value">ERP 재고 관리, 납품과 출고 일정</span></li>
             <li><span class="rows__name">경영 지원</span><span class="rows__value">인사와 재무, 회사 운영과 자원 관리</span></li>
           </ul>
-        </div>
-        <div class="frame frame--photo span-5 start-8" style="aspect-ratio: 1 / 1">
-          <img class="frame__img" src="assets/images/stills/team-oneforall.webp" alt="패키지 도면·판매 계획·재고 차트를 든 네 사람의 손이 한 상자를 둘러싼 회의 테이블" loading="lazy" data-source="client" data-subject="팀 회의">
         </div>
       </div>
     </div>
