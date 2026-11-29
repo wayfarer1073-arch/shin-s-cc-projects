@@ -343,6 +343,8 @@
 
   /* ── 아래 섹션들 ── */
   .nav__logo img { display: block; height: 34px; width: auto; }
+  /* 상단 메뉴: 로고는 왼쪽 끝, 메뉴는 '거래 문의하기' 바로 왼쪽에 붙임 */
+  @media (min-width: 1024px) { .nav__links { justify-content: flex-end; } }
   @media (max-width: 639px) { .nav__logo img { height: 28px; } }
   .lines-2 { white-space: normal; }
   #range .panel { --p-h: 300px; }
@@ -463,7 +465,7 @@
      moments: photo-chapters (#services), word-highlight (#belief)
      voice: 정확하고 담백한 B2B 소개체 — 채널·연도·품목 같은 사실로 말하고, 스스로를 꾸미는 형용사는 쓰지 않음 -->
 
-<header class="nav nav--split">
+<header class="nav">
   <div class="wrap nav__bar">
     <a class="nav__logo" href="#top" aria-label="엠에이치글로비즈 처음으로"><img src="assets/images/logo.jpg" alt="MHGLOBIZ" width="200" height="45"></a>
     <nav class="nav__links" aria-label="주요 메뉴">
