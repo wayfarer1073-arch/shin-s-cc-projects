@@ -22,6 +22,9 @@ const HEAD = 48;               // 처음부터 차례로 받는 앞부분(약 2�
 const WHEEL_MIN = 24;          // 이만큼 굴려야 한 번으로 침(살짝 닿은 트랙패드는 무시)
 const WHEEL_QUIET = 220;       // 휠 신호가 이만큼(ms) 끊겨야 새 동작으로 봄 — 트랙패드 관성으로 장면을 건너뛰지 않게
 const SWIPE_MIN = 40;          // 휴대폰에서 이만큼(px) 밀어야 한 번으로 침
+const BOOST = 2.5;             // 재생 중에 같은 방향으로 한 번 더 스크롤하면 남은 부분을 이 배속으로 빨리감기
+const BOOST_MAX = 4;           // 여러 번 더 스크롤해도 이 이상은 빨라지지 않음
+const BOOST_EASE = 150;        // ms: 빨라질 때 툭 튀지 않게 이 정도 시간에 걸쳐 속도를 올림
 const QUEUE_MS = 700;          // 재생이 이만큼(ms) 안 남았을 때 들어온 스크롤은 버리지 않고 끝나자마자 이어서 재생
 const LOOKAHEAD = 6;           // 재생 위치보다 이만큼 앞 프레임까지 받아 와 있어야 진행(덜 받았으면 잠깐 기다림)
 
@@ -42,7 +45,7 @@ const skipAtStart = params.get('film') === '0' || (!params.has('film') &&
 let manifest = null, setKey = 'd', frames = [], ready = [], requested = [], active = false, capId = '';
 let loadingStarted = false, stops = [], head = 0;
 let slow = rateMap([], RATE);   // 장면별 배속(manifest를 읽은 뒤 채움)
-let play = null;               // 재생 중이면 { from, to, ms, a, b, clock, last }
+let play = null;               // 재생 중이면 { from, to, ms, a, b, clock, last, speed, target }
 let queued = 0;                // 재생 끝 무렵 미리 들어온 스크롤 방향(+1/-1), 없으면 0
 let want = null;               // 먼저 받아야 할 프레임 구간 [시작, 끝] — 재생할 구간
 
@@ -153,7 +156,10 @@ function frame(now) {
   const dt = play.last ? Math.min(100, now - play.last) : 0;
   play.last = now;
   // 앞쪽 프레임이 아직 안 왔으면 시계를 멈추고 기다림(빠진 프레임으로 툭툭 끊기지 않게)
-  if (readyAhead(head, play.to, LOOKAHEAD)) play.clock += dt;
+  if (readyAhead(head, play.to, LOOKAHEAD)) {
+    play.speed += (play.target - play.speed) * Math.min(1, dt / BOOST_EASE);   // 빨리감기: 목표 배속까지 서서히
+    play.clock += dt * play.speed;
+  }
   const t = play.ms ? Math.min(1, play.clock / play.ms) : 1;
   head = slow.f(play.vFrom + (play.vTo - play.vFrom) * easeTrapezoid(t, play.a, play.b));
   draw();
@@ -173,8 +179,10 @@ function prefetchNext() {
 }
 function go(dir) {
   if (!active || !manifest) return;
-  if (play) {   // 재생 중: 거의 끝났으면 다음 동작으로 예약, 아니면 무시
-    if (play.ms - play.clock <= QUEUE_MS && Math.sign(play.to - play.from) === dir) queued = dir;
+  if (play) {   // 재생 중 같은 방향 스크롤: 거의 끝났으면 다음 장면으로 예약, 아니면 남은 부분을 빨리감기. 반대 방향은 무시
+    if (Math.sign(play.to - play.from) !== dir) return;
+    if ((play.ms - play.clock) / play.speed <= QUEUE_MS) queued = dir;
+    else play.target = play.target < BOOST ? BOOST : Math.min(BOOST_MAX, play.target + 1.5);
     return;
   }
   const to = nextStop(stops, head, dir);
@@ -182,7 +190,7 @@ function go(dir) {
   // 장면별 배속: 느린 장면의 프레임은 '더 긴 거리'로 쳐서, 한 번의 재생 안에서도 부분마다 빠르기가 달라짐
   const vFrom = slow.v(head), vTo = slow.v(to);
   const p = planPlay(Math.abs(vTo - vFrom), manifest.fps, RATE);
-  play = { from: head, to, vFrom, vTo, ms: p.ms, a: p.a, b: p.b, clock: 0, last: 0 };
+  play = { from: head, to, vFrom, vTo, ms: p.ms, a: p.a, b: p.b, clock: 0, last: 0, speed: 1, target: 1 };
   want = [Math.round(head), to];
   kick();
 }
@@ -195,8 +203,7 @@ film.addEventListener('wheel', e => {
   const now = performance.now();
   if (now - wheelLast > WHEEL_QUIET) { wheelArmed = true; wheelAcc = 0; }   // 잠깐 멈췄다 다시 굴림 = 새 동작
   wheelLast = now;
-  if (!wheelArmed) return;
-  if (play && play.ms - play.clock > QUEUE_MS) return;   // 재생 끝 무렵이면 아래 go()가 예약해 둠
+  if (!wheelArmed) return;   // 재생 중이면 go()가 빨리감기하거나(끝 무렵이면) 다음 장면을 예약
   wheelAcc += e.deltaY;
   if (Math.abs(wheelAcc) >= WHEEL_MIN) { wheelArmed = false; go(Math.sign(wheelAcc)); wheelAcc = 0; }
 }, { passive: false });
