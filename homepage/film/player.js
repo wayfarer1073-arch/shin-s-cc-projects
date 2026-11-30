@@ -9,8 +9,8 @@ const RATE = 2.2;              // 기본 재생 속도(원본 대비 배속)
 const SPEEDS = k => [
   [0, k[0], 2.6],               // 01 발견: 움직임이 적어 살짝 당김
   [k[0], k[1], 2.0],            // 02 가치: 조금 차분하게
-  [k[1], k[2], 2.4],            // 03 큐레이션: 움직임이 적어 살짝 당김
-  [k[2], k[2] + 28, 6.0],       // 03→04 출발: 선물 테이블이 1초 넘게 거의 멈춰 있어 빨리 지나감(스크롤이 안 먹은 것처럼 느껴지지 않게)
+  [k[1], k[2] - 20, 2.4],       // 03 큐레이션: 움직임이 적어 살짝 당김
+  [k[2] - 20, k[2] + 28, 12.0], // 03 선물 테이블이 다 놓인 뒤 그대로인 구간(약 2초): 순식간에 지나가, 화면이 멈추는 때 재생도 끝나고 다음 스크롤이 바로 움직이게
   [k[2] + 28, k[3], 1.8],       // 04 확장: 클라이맥스 앞에서 쌓아 올림
   [k[3], k[4] - 25, 2.2],       // 05 창고 돌진: 가장 빠른 순간, 그대로
   [k[4] - 25, k[4], 1.2],       // 05 빛이 걷히며 식탁 등장: 천천히
@@ -22,6 +22,7 @@ const HEAD = 48;               // 처음부터 차례로 받는 앞부분(약 2�
 const WHEEL_MIN = 24;          // 이만큼 굴려야 한 번으로 침(살짝 닿은 트랙패드는 무시)
 const WHEEL_QUIET = 220;       // 휠 신호가 이만큼(ms) 끊겨야 새 동작으로 봄 — 트랙패드 관성으로 장면을 건너뛰지 않게
 const SWIPE_MIN = 40;          // 휴대폰에서 이만큼(px) 밀어야 한 번으로 침
+const QUEUE_MS = 700;          // 재생이 이만큼(ms) 안 남았을 때 들어온 스크롤은 버리지 않고 끝나자마자 이어서 재생
 const LOOKAHEAD = 6;           // 재생 위치보다 이만큼 앞 프레임까지 받아 와 있어야 진행(덜 받았으면 잠깐 기다림)
 
 const body = document.body;
@@ -42,6 +43,7 @@ let manifest = null, setKey = 'd', frames = [], ready = [], requested = [], acti
 let loadingStarted = false, stops = [], head = 0;
 let slow = rateMap([], RATE);   // 장면별 배속(manifest를 읽은 뒤 채움)
 let play = null;               // 재생 중이면 { from, to, ms, a, b, clock, last }
+let queued = 0;                // 재생 끝 무렵 미리 들어온 스크롤 방향(+1/-1), 없으면 0
 let want = null;               // 먼저 받아야 할 프레임 구간 [시작, 끝] — 재생할 구간
 
 /* ── 불러오기 ── */
@@ -158,6 +160,7 @@ function frame(now) {
   if (t >= 1) {
     head = play.to; play = null; draw();
     prefetchNext();
+    if (queued) { const d = queued; queued = 0; go(d); if (play) return; }
     if (head >= manifest.count - 1 && active) finish();   // 마지막 장면까지 다 보면 메인화면으로
     return;
   }
@@ -169,7 +172,11 @@ function prefetchNext() {
   want = to === null ? null : [Math.round(head), to];
 }
 function go(dir) {
-  if (!active || play || !manifest) return;
+  if (!active || !manifest) return;
+  if (play) {   // 재생 중: 거의 끝났으면 다음 동작으로 예약, 아니면 무시
+    if (play.ms - play.clock <= QUEUE_MS && Math.sign(play.to - play.from) === dir) queued = dir;
+    return;
+  }
   const to = nextStop(stops, head, dir);
   if (to === null) { if (dir > 0) finish(); return; }
   // 장면별 배속: 느린 장면의 프레임은 '더 긴 거리'로 쳐서, 한 번의 재생 안에서도 부분마다 빠르기가 달라짐
@@ -188,7 +195,8 @@ film.addEventListener('wheel', e => {
   const now = performance.now();
   if (now - wheelLast > WHEEL_QUIET) { wheelArmed = true; wheelAcc = 0; }   // 잠깐 멈췄다 다시 굴림 = 새 동작
   wheelLast = now;
-  if (!wheelArmed || play) return;
+  if (!wheelArmed) return;
+  if (play && play.ms - play.clock > QUEUE_MS) return;   // 재생 끝 무렵이면 아래 go()가 예약해 둠
   wheelAcc += e.deltaY;
   if (Math.abs(wheelAcc) >= WHEEL_MIN) { wheelArmed = false; go(Math.sign(wheelAcc)); wheelAcc = 0; }
 }, { passive: false });
@@ -220,7 +228,7 @@ function startLoop() {
 }
 function finish() {
   if (!active) return;
-  active = false; play = null; want = null;
+  active = false; play = null; want = null; queued = 0;
   body.classList.remove('film-on');
   body.classList.add('film-done', 'film-reveal');
   film.inert = true;
@@ -289,7 +297,7 @@ scene.addEventListener('touchmove', e => {
 // 처음부터 다시: 사이트 로고를 누르면 맨 위로 가서 영상 첫 장면부터 재생
 function restart() {
   if (params.has('edit')) return;
-  if (active) { play = null; head = 0; prefetchNext(); draw(); return; }
+  if (active) { play = null; queued = 0; head = 0; prefetchNext(); draw(); return; }
   if (body.classList.contains('menu')) document.getElementById('popClose')?.click();   // 파트너 팝업이 열려 있으면 닫고
   scrollTo(0, 0);
   enter('start');
