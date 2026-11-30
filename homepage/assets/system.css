@@ -920,6 +920,9 @@ html[data-tone="dark"] .footer--dark {
 /* .footer--visit (a place): the address set large with the way there, the hours beside it, then
    one row of the nav's words; no third ask for the main action */
 .footer__address { font: var(--display-weight) var(--t-h2)/1.1 var(--font-display); letter-spacing: var(--display-tracking); font-style: normal; }
+/* the legal row's left side: the street address and the registration number, one per line */
+.footer__biz { display: grid; gap: var(--s-1); }
+.footer__biz address { font-style: normal; }
 .footer__nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-6); margin-top: var(--s-8); padding-top: var(--s-5); border-top: 1px solid var(--line); font-weight: 500; }
 .footer__nav a:hover { color: var(--action); }
 .footer__nav .socials { margin-left: auto; }
