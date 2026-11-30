@@ -52,6 +52,9 @@ async function loadManifest() {
   // 멈춤 지점: 구간 이음매(전환이 끝난 깨끗한 장면) 중 장마다 첫 번째. 옛 manifest면 장 끝에서
   stops = manifest.keys ? keyStops(manifest.keys, manifest.chapters, manifest.count) : chapterStops(manifest.chapters, manifest.count);
   if (manifest.keys && manifest.keys.length >= 7) slow = rateMap(SPEEDS(manifest.keys), RATE);
+  // 03 장면은 이음매(k[2]) 뒤로 선물 테이블이 28장 가까이 그대로라, 움직이기 직전(k[2]+27)에서 멈춤:
+  // 스크롤하자마자 바로 다음 장면으로 움직이기 시작하게(멈춘 화면은 같은 장면이라 차이 없음)
+  if (manifest.keys && manifest.keys.length >= 7) stops = stops.map(s => s === manifest.keys[2] ? manifest.keys[2] + 27 : s);
   return manifest;
 }
 // ?v=: 프레임을 다시 만들면 파일 이름은 같아도 새로 받도록 (서버가 프레임을 일주일 보관하게 해 둠)
